@@ -1,0 +1,10 @@
+description: "Musical instruments for Swift as things that vibrate: each one assembled from acoustics and the measurements it rests on."
+topics:
+  - instrument
+  - physical-modelling
+  - audio
+  - music
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: compositions
