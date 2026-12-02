@@ -64,7 +64,7 @@ extension Instrument {
             let used = Set(faces.flatMap { $0 })
             let held = points.indices.filter { points[$0].x > neck && used.contains($0) }
             let spruce = Acoustics.Plate.Material(board.wood, cut: .quarter)
-            var thicknesses: [Int: Measure<1, Space.Physical>.Value<Double>] = [:]
+            var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:]
             var materials: [Int: Acoustics.Plate.Material] = [:]
             for index in top.indices {
                 thicknesses[index] = board.thickness

@@ -8,7 +8,7 @@ extension Instrument {
     /// Each is a value here, so another lute is the same parts changed.
     public struct Lute: Hashable, Sendable {
         /// The sounding length of the strings, nut to bridge (chosen: a tenor lute of 60 cm).
-        public var length: Length<Space.Physical, Double>
+        public var length: Space::Space.Length<Space.Physical, Double>
         /// How an open string loses its ringing.
         public var ringing: Ringing
         /// What a pressing fingertip takes from the string.
@@ -28,7 +28,7 @@ extension Instrument {
         public var loss: Double
 
         public init(
-            length: Length<Space.Physical, Double> = Space.Physical.metres(0.60),
+            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
             ringing: Ringing = .fitted(
                 .init(
                     low: Time.Duration.seconds(5),
@@ -111,7 +111,7 @@ extension Instrument.Lute {
 
     /// What a gut string loses, by its diameter: what the air takes, and what the gut loses inside, as
     /// `Acoustics.String.Losses.gut` cites it.
-    static func losses(diameter: Length<Space.Physical, Double>) -> Acoustics.String.Losses {
+    static func losses(diameter: Space::Space.Length<Space.Physical, Double>) -> Acoustics.String.Losses {
         .gut(diameter: diameter)
     }
 
@@ -126,7 +126,7 @@ extension Instrument.Lute {
     static let shortening = [0.00942, 0.00694, 0.00572, 0.00517, 0.00506, 0.00505]
 
     /// The gap between a resting string and the neck, by distance from the nut.
-    public static func clearance(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public static func clearance(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         Space.Physical.metres(gap.nut + gap.rise * Swift.min(place.underlying / reach, 1))
     }
 
@@ -201,7 +201,7 @@ extension Instrument.Lute {
 
     /// Where a fingertip goes to raise a course by `semitones`: just behind that fret, less what the tip's own width
     /// shortens the string by.
-    public func place(raising semitones: Double, on course: Cardinal) -> Length<Space.Physical, Double> {
+    public func place(raising semitones: Double, on course: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
         let shortening = Self.shortening[Swift.min(Int(clamping: course), Self.shortening.endIndex - 1)]
         return Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - shortening)
     }
@@ -209,8 +209,8 @@ extension Instrument.Lute {
     /// A fingertip pressing with its end, pushing 12.2 N pressed `depth` in, with this lute's `tip` losses (the
     /// double bass's fingertip: skin's measured grip, and the bass's fitted damping and creep).
     public func fingertip(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         Acoustics.String.Finger(
             place: place,
@@ -226,8 +226,8 @@ extension Instrument.Lute {
 
     /// The flat of a relaxed finger lying on the string (the double bass's, chosen).
     public static func flat(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         Acoustics.String.Finger(
             place: place,
@@ -247,7 +247,7 @@ extension Instrument.Lute {
     /// The string held down by the board's clearance c at x from the nut of a string of length L pulls on the tip
     /// with T c (1/x + 1/(L − x)). A finger that comes down to this height and no faster than it has come lays the
     /// string on the board without a knock.
-    public func laid(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public func laid(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         let tip = fingertip(at: place, centre: .zero)
         let clearance = Self.clearance(at: place).underlying
         let along = place.underlying
@@ -259,7 +259,7 @@ extension Instrument.Lute {
     }
 
     /// How high a fingertip's centre sits when it holds the string down at `place`.
-    public static func pressed(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public static func pressed(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         Space.Physical.metres(-clearance(at: place).underlying + 0.007 - 0.0005)
     }
 

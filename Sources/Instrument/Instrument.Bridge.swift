@@ -4,23 +4,23 @@ extension Instrument {
     public struct Bridge: Hashable, Sendable {
         /// Where it lies, as a share of the body's length from the tail.
         public var at: Double
-        public var length: Length<Space.Physical, Double>
-        public var width: Length<Space.Physical, Double>
-        public var height: Length<Space.Physical, Double>
+        public var length: Space::Space.Length<Space.Physical, Double>
+        public var width: Space::Space.Length<Space.Physical, Double>
+        public var height: Space::Space.Length<Space.Physical, Double>
         public var wood: Instrument.Wood
         /// How far apart the lowest and the highest course pull across it; the courses between are spread evenly,
         /// the lowest on the side of positive y.
-        public var spread: Length<Space.Physical, Double>
+        public var spread: Space::Space.Length<Space.Physical, Double>
 
         /// At Firth's 11.5 cm of a 45 cm body (Rossing 2010, Fig. 3.27b, p. 42); 130 × 9 × 6 mm of black walnut,
         /// about 4.5 g, and the courses spread over 72 mm (all three chosen: no published sizes were reached).
         public init(
             at: Double = 11.5 / 45,
-            length: Length<Space.Physical, Double> = Space.Physical.metres(0.13),
-            width: Length<Space.Physical, Double> = Space.Physical.metres(0.009),
-            height: Length<Space.Physical, Double> = Space.Physical.metres(0.006),
+            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.13),
+            width: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.009),
+            height: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.006),
             wood: Instrument.Wood = .blackWalnut,
-            spread: Length<Space.Physical, Double> = Space.Physical.metres(0.072)
+            spread: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.072)
         ) {
             self.at = at
             self.length = length
@@ -31,7 +31,7 @@ extension Instrument {
         }
 
         /// The courses spread over `spread` across the bridge.
-        public func spread(_ spread: Length<Space.Physical, Double>) -> Self {
+        public func spread(_ spread: Space::Space.Length<Space.Physical, Double>) -> Self {
             var bridge = self
             bridge.spread = spread
             return bridge

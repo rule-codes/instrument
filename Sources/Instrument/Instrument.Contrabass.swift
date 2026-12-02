@@ -11,7 +11,7 @@ extension Instrument {
     /// heard).
     public struct Contrabass: Hashable, Sendable {
         /// The sounding length of the strings, nut to bridge.
-        public var length: Length<Space.Physical, Double>
+        public var length: Space::Space.Length<Space.Physical, Double>
         /// How an open string loses its ringing.
         public var ringing: Ringing
         /// What moves with each resonance at the bridge (fitted to how long the reference line's notes ring).
@@ -27,7 +27,7 @@ extension Instrument {
         public var rubbing: Loss
 
         public init(
-            length: Length<Space.Physical, Double> = Space.Physical.metres(1.06),
+            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(1.06),
             ringing: Ringing = .fitted(
                 .init(
                     low: Time.Duration.seconds(24),
@@ -106,7 +106,7 @@ extension Instrument.Contrabass {
     }
 
     /// The gap between the resting string and the fingerboard, by distance from the nut.
-    public static func clearance(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public static func clearance(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         let place = place.underlying
         let along = Swift.min(place / reach, 1)
         return Space.Physical.metres(
@@ -180,7 +180,7 @@ extension Instrument.Contrabass {
 
     /// Where a fingertip goes to raise a string by `semitones`: the bare length for that pitch, less what the tip's
     /// own width shortens that string by.
-    public func place(raising semitones: Double, on string: Cardinal) -> Length<Space.Physical, Double> {
+    public func place(raising semitones: Double, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
         let shortening = Self.shortening[Swift.min(Int(clamping: string), Self.shortening.endIndex - 1)]
         return Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - shortening)
     }
@@ -193,8 +193,8 @@ extension Instrument.Contrabass {
     /// A fingertip pressing with its end: flesh over bone, about a centimetre and a half wide, pushing 12.2 N pressed
     /// `depth` in, with this bass's `tip` losses.
     public func fingertip(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         Acoustics.String.Finger(
             place: place,
@@ -211,8 +211,8 @@ extension Instrument.Contrabass {
     /// The flat of a relaxed finger lying on the string: wider and softer, its flesh giving sideways, so it takes
     /// the string's motion and the note dies (chosen).
     public static func flat(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         Acoustics.String.Finger(
             place: place,
@@ -232,7 +232,7 @@ extension Instrument.Contrabass {
     /// The string held down by the board's clearance c at x from the nut of a string of length L pulls on the tip
     /// with T c (1/x + 1/(L − x)). A finger that comes down to this height and no faster than it has come lays the
     /// string on the board without a knock.
-    public func laid(at place: Length<Space.Physical, Double>, on string: Cardinal) -> Length<Space.Physical, Double> {
+    public func laid(at place: Space::Space.Length<Space.Physical, Double>, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
         let tip = fingertip(at: place, centre: .zero)
         let clearance = Self.clearance(at: place).underlying
         let along = place.underlying
@@ -245,7 +245,7 @@ extension Instrument.Contrabass {
     }
 
     /// How high a fingertip's centre sits when it holds the string down at `place`.
-    public static func pressed(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public static func pressed(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         Space.Physical.metres(-clearance(at: place).underlying + 0.007 - 0.0008)
     }
 

@@ -4,10 +4,10 @@ extension Instrument {
     public struct Bars: Hashable, Sendable {
         /// Where each bar lies, as a share of the body's length from the tail.
         public var at: [Double]
-        public var width: Length<Space.Physical, Double>
+        public var width: Space::Space.Length<Space.Physical, Double>
         /// How high a bar is in the middle and at its ends.
-        public var middle: Length<Space.Physical, Double>
-        public var ends: Length<Space.Physical, Double>
+        public var middle: Space::Space.Length<Space.Physical, Double>
+        public var ends: Space::Space.Length<Space.Physical, Double>
         public var wood: Instrument.Wood
 
         /// Firth's four bars at 10, 20, 30 and 40 cm from the tail of a 45 cm body (Rossing 2010, Fig. 3.27b,
@@ -15,9 +15,9 @@ extension Instrument {
         /// falling to 6 mm at the ribs, of Sitka spruce.
         public init(
             at: [Double] = [10.0 / 45, 20.0 / 45, 30.0 / 45, 40.0 / 45],
-            width: Length<Space.Physical, Double> = Space.Physical.metres(0.0042),
-            middle: Length<Space.Physical, Double> = Space.Physical.metres(0.0158),
-            ends: Length<Space.Physical, Double> = Space.Physical.metres(0.006),
+            width: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0042),
+            middle: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0158),
+            ends: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.006),
             wood: Instrument.Wood = .sitkaSpruce
         ) {
             self.at = at
@@ -28,7 +28,7 @@ extension Instrument {
         }
 
         /// The bars `middle` high in the middle and `ends` high at their ends.
-        public func height(middle: Length<Space.Physical, Double>, ends: Length<Space.Physical, Double>) -> Self {
+        public func height(middle: Space::Space.Length<Space.Physical, Double>, ends: Space::Space.Length<Space.Physical, Double>) -> Self {
             var bars = self
             bars.middle = middle
             bars.ends = ends

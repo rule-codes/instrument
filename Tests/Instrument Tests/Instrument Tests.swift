@@ -19,7 +19,7 @@ extension `Instrument Tests` {
         }
     }
 
-    static func metres(_ scalar: Double) -> Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
+    static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
     /// Straight above the head, and tilted 0.9 rad from it at 0 and at 1.6 rad around from the stroke.
     fileprivate static let ears: [Vector<3, Double>] = [

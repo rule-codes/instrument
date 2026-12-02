@@ -7,21 +7,21 @@ extension Instrument {
         /// A point well inside the outline, from which the mesher draws its rays.
         public var centre: Point<2, Double>
         /// How deep the bowl is under the soundboard.
-        public var depth: Length<Space.Physical, Double>
+        public var depth: Space::Space.Length<Space.Physical, Double>
         /// How thick the ribs are.
-        public var ribs: Length<Space.Physical, Double>
+        public var ribs: Space::Space.Length<Space.Physical, Double>
         /// What the ribs are made of.
         public var wood: Instrument.Wood
         /// How much of the body, from the neck end, the neck block holds still.
-        public var block: Length<Space.Physical, Double>
+        public var block: Space::Space.Length<Space.Physical, Double>
 
         public init(
             outline: [Point<2, Double>],
             centre: Point<2, Double>,
-            depth: Length<Space.Physical, Double>,
-            ribs: Length<Space.Physical, Double> = Space.Physical.metres(0.0025),
+            depth: Space::Space.Length<Space.Physical, Double>,
+            ribs: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0025),
             wood: Instrument.Wood = .blackWalnut,
-            block: Length<Space.Physical, Double> = Space.Physical.metres(0.02)
+            block: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.02)
         ) {
             self.outline = outline
             self.centre = centre
@@ -51,7 +51,7 @@ extension Instrument.Bowl {
     }
 
     /// The ribs `thick`, of `wood`.
-    public func ribs(_ thick: Length<Space.Physical, Double>, of wood: Instrument.Wood) -> Self {
+    public func ribs(_ thick: Space::Space.Length<Space.Physical, Double>, of wood: Instrument.Wood) -> Self {
         var bowl = self
         bowl.ribs = thick
         bowl.wood = wood

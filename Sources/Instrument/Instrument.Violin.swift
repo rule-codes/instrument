@@ -12,7 +12,7 @@ extension Instrument {
     /// of a violin has been fitted yet.
     public struct Violin: Instrument.Bowed {
         /// The sounding length of the strings, nut to bridge.
-        public var length: Length<Space.Physical, Double>
+        public var length: Space::Space.Length<Space.Physical, Double>
         /// What moves with each resonance at the bridge (chosen).
         public var mass: Mass.Value<Double>
         /// How far an up pull moves a resonance, against an across pull: the bow drives the bridge along the top,
@@ -28,7 +28,7 @@ extension Instrument {
         public var rosin: Acoustics.String.Rosin
 
         public init(
-            length: Length<Space.Physical, Double> = Space.Physical.metres(0.325),
+            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.325),
             mass: Mass.Value<Double> = Mass.kilograms(0.2),
             upward: Double = 0.3,
             sharpness: Loss::Loss.Quality.Value<Double> = Loss::Loss.Quality.amount(40),
@@ -131,33 +131,33 @@ extension Instrument.Violin {
         fiddle.impedance(Swift.min(Int(clamping: course), Self.courses.endIndex - 1))
     }
 
-    public func place(raising semitones: Double, on string: Cardinal) -> Length<Space.Physical, Double> {
+    public func place(raising semitones: Double, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
         fiddle.place(raising: semitones, on: Int(clamping: string))
     }
 
     public func fingertip(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         fiddle.fingertip(at: place, centre: centre, tip)
     }
 
     public func flat(
-        at place: Length<Space.Physical, Double>,
-        centre: Acoustics.String.Offset<Measure<1, Space.Physical>>
+        at place: Space::Space.Length<Space.Physical, Double>,
+        centre: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
     ) -> Acoustics.String.Finger {
         fiddle.flat(at: place, centre: centre)
     }
 
-    public func pressed(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public func pressed(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         fiddle.pressed(at: place)
     }
 
-    public func laid(at place: Length<Space.Physical, Double>, on string: Cardinal) -> Length<Space.Physical, Double> {
+    public func laid(at place: Space::Space.Length<Space.Physical, Double>, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
         fiddle.laid(at: place, on: Swift.min(Int(clamping: string), Self.courses.endIndex - 1), tip)
     }
 
-    public func clearance(at place: Length<Space.Physical, Double>) -> Length<Space.Physical, Double> {
+    public func clearance(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         fiddle.clearance(at: place)
     }
 

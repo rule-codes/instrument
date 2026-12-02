@@ -9,7 +9,7 @@ extension Instrument {
 
         public init(
             sounding principal: Frequency.Value<Double>,
-            radius: Length<Space.Physical, Double>,
+            radius: Space::Space.Length<Space.Physical, Double>,
             in air: Acoustics.Air = .room
         ) {
             self.principal = principal
