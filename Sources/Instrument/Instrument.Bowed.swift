@@ -162,7 +162,7 @@ extension Instrument.Fiddle {
         return string
     }
 
-    /// How a string twists under the bow (rule-codes/Issues#378).
+    /// How a string twists under the bow.
     ///
     /// - A wound, synthetic-cored string twists as the Dominant cello D Woodhouse (2003, "Bowed string simulation
     ///   using a thermal friction model", Acta Acustica united with Acustica 89, §3) measured: at 1060 m/s, its

@@ -169,7 +169,7 @@ extension `Instrument Tests`.Bowed {
     /// of the string the bow is from the bridge (up to twice it at the light end of a range, where the corner is
     /// rounder), at both ends and the middle of its range, bowed as the bowing player
     /// bows its softest notes (0.2 m/s, a tenth from the bridge) and its loudest (0.5 m/s, a twelfth). Each string
-    /// twists under the bow (rule-codes/Issues#378), and the violin's E loses as steel. The cello's lower strings
+    /// twists under the bow, and the violin's E loses as steel. The cello's lower strings
     /// take up to 0.7 s to settle, so it is bowed for 2 s.
     @Test(.enabled(if: optimized), arguments: ["violin", "cello"], 0..<4)
     func `Bowed open strings settle into Helmholtz motion across their range on the whole instrument`(
@@ -268,8 +268,7 @@ extension `Instrument Tests`.Bowed {
     }
 
     /// Every string, bowed open and stopped one to twelve semitones up, as the bowing player bows a middling note,
-    /// sounds within ten cents stopped and seven open (Linux x86_64, measured after the fit: the worst stopped note
-    /// is in the result on rule-codes/Issues#348).
+    /// sounds within ten cents stopped and seven open (Linux x86_64, measured after the fit).
     ///
     /// The fingertip's shortening is fitted per string (`Violin.shortening`, `Cello.shortening`) so its worst stopped
     /// note strays least. It stands for the flesh's give and, here, for the bow too: a bowed string sounds flat, the

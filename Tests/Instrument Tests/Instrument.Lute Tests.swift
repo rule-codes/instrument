@@ -121,7 +121,7 @@ extension `Instrument Tests`.Lute {
     }
 
     /// rule-codes/acoustics-string#3: with air drag alone the gut's high partials rang so long the lute
-    /// sounded like a sitar. With gut's internal loss (η_E = 0.04, no steady loss; rule-codes/Issues#342) the
+    /// sounded like a sitar. With gut's internal loss (η_E = 0.04, no steady loss) the
     /// highest string's law rings 3.79 s at its pitch, 1.72 s at 2.5 kHz and 0.80 s at 8 kHz, and on the grid every
     /// partial from 2.5 kHz up dies sooner than with air alone. The grid's own match to the law is
     /// rule-codes/acoustics-string#2's.
