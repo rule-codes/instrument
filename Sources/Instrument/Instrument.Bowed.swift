@@ -65,7 +65,9 @@ extension Instrument {
         }
 
         /// One resonance of the body below its dense row: frequency, quality factor, how strongly the bridge moves it
-        /// against the others, and the area of the top that breathes with it, in m².
+        /// against the others, and the area that breathes with it, in m². An area below zero breathes in where the
+        /// others breathe out. The area is fitted, not measured on a body: it stands for the pressure a newton of pull
+        /// across the top raises through the resonance, which is area × strength over the body's mass.
         struct Signature {
             let frequency: Double
             let sharpness: Double
@@ -88,8 +90,15 @@ extension Instrument {
         let row: (from: Double, spacing: Double, to: Double)
         /// The bridge's own resonance, which lifts the body's response around it: its frequency and width in octaves.
         let hill: (frequency: Double, width: Double)
-        /// The area that breathes with a resonance of the dense row, in m², at its foot.
+        /// The area that breathes with a resonance of the dense row, in m², where it is largest.
         let area: Double
+        /// The frequency at which the row's sound changes hands. Up to it the part that goes with the bridge breathes
+        /// with the whole `area`, and above it with less, as the square of the frequency; the part drawn by chance
+        /// grows as the square of the frequency up to it, and stays above it.
+        let corner: Double
+        /// How large the part of a row resonance's sound that is drawn by chance is, at the corner and above, against
+        /// the part that goes with the bridge at the corner and below.
+        let scatter: Double
         /// Below this frequency every direction hears the body alike.
         let together: Double
     }
@@ -237,9 +246,21 @@ extension Instrument.Fiddle {
     }
 
     /// The body's resonances: the signature ones, then a dense row placed by chance, lifted around the bridge's own
-    /// resonance and falling off above it. Each is heard as a small breathing source of its area at a metre: the
-    /// pressure is ρ S / (4π r) times how fast the area quickens. Low resonances send the same sound all round; above
-    /// `together` the directions come apart over an octave.
+    /// resonance and falling off above it.
+    ///
+    /// What the bridge feels and what is heard are kept apart: the same resonances (the same poles) serve both, and
+    /// what is heard of each has its own size and sign, as Maestre, Scavone and Smith (2013, SMAC) and their later
+    /// joint models of admittance and radiation do it (known here at second hand only).
+    ///
+    /// - A signature resonance is heard as a small breathing source of its area at a metre, the same all round: the
+    ///   pressure is ρ S / (4π r) times how fast the area quickens. Its area is fixed, sign included, and no draw
+    ///   changes it (`Resonances.add(_:sharpness:strength:fixed:using:)`).
+    /// - A resonance of the row is heard by its speed (`Resonances.add(_:sharpness:strength:direct:scattered:
+    ///   together:using:)`). WHY: heard by how it quickens, a resonance passes the bare pull of the string at every
+    ///   frequency above itself, and a row of them left the body's sound flat to the top of hearing; heard by its
+    ///   speed, a resonance falls away above itself by 6 dB an octave. One part of what is heard goes with the bridge
+    ///   and one is drawn by chance; `corner` and `scatter` say how much of each. Low resonances send the chance part
+    ///   alike all round; above `together` the directions come apart over an octave.
     func body(
         heard ears: Cardinal,
         mass: Mass.Value<Double>,
@@ -249,22 +270,14 @@ extension Instrument.Fiddle {
     ) -> [Acoustics.Resonator.Mode] {
         var body = Instrument.Resonances(ears: Int(clamping: ears), mass: mass, upward: upward)
         let air = Instrument.air.density.underlying
-        let together = self.together
-        func add(_ frequency: Double, _ sharpness: Loss::Loss.Quality.Value<Double>, _ strength: Double, _ area: Double) {
-            let alike = Swift.min(1, Swift.max(0, 1 - Double.math.log2(frequency / together)))
+        for one in signature {
             body.add(
-                frequency,
-                sharpness: sharpness,
-                strength: strength,
-                loud: air * area / (4 * Double.pi),
-                together: alike,
-                tint: 1,
-                falling: false,
+                one.frequency,
+                sharpness: Loss::Loss.Quality.amount(one.sharpness),
+                strength: one.strength,
+                fixed: air * one.area / (4 * Double.pi),
                 using: &generator
             )
-        }
-        for one in signature {
-            add(one.frequency, Loss::Loss.Quality.amount(one.sharpness), one.strength, one.area)
         }
         var frequency = row.from
         while frequency < row.to {
@@ -273,11 +286,17 @@ extension Instrument.Fiddle {
             // WHY: above the bridge's resonance the bridge passes less of the strings' pull to the body.
             let falling = frequency > hill.frequency ? Double.math.pow(hill.frequency / frequency, 1.5) : 1
             let draw: Double = generator.unit()
-            add(
-                frequency * (1 + 0.1 * (draw - 0.5)),
-                sharpness,
-                0.5 * lift * falling,
-                area * Swift.min(1, row.from / frequency)
+            let placed = frequency * (1 + 0.1 * (draw - 0.5))
+            let loud = air * area / (4 * Double.pi)
+            let above = placed / corner
+            body.add(
+                placed,
+                sharpness: sharpness,
+                strength: 0.5 * lift * falling,
+                direct: loud * Swift.min(1, 1 / (above * above)),
+                scattered: loud * scatter * Swift.min(1, above * above),
+                together: Swift.min(1, Swift.max(0, 1 - Double.math.log2(placed / together))),
+                using: &generator
             )
             let next: Double = generator.unit()
             frequency += row.spacing * (0.4 + 1.2 * next)

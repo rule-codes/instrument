@@ -8,8 +8,11 @@ extension Instrument {
     /// makers quote (chosen). The body is the violin's signature resonances near the frequencies Woodhouse (2014,
     /// "The acoustics of the violin: a review", Rep. Prog. Phys. 77, 115901) reviews, A0 near 275 Hz, CBR near 405 Hz
     /// and B1− and B1+ near 460 and 530 Hz, then a dense row placed by chance, lifted around the "bridge hill" near
-    /// 2.5 kHz that review describes. Their sharpness, strength and breathing area are chosen, not fitted: no recording
-    /// of a violin has been fitted yet.
+    /// 2.5 kHz that review describes. Their sharpness and strength at the bridge are chosen. What is heard of them (the
+    /// breathing areas, `corner` and `scatter`) is fitted to the four open strings of one recorded violin (University
+    /// of Iowa Musical Instrument Samples, violin, arco, sul G, D, A and E): the share of each octave band in the
+    /// whole note, the string bowed as the player bows a middling note. The recording has its room in it and one
+    /// violin's own resonances, which these are not, so the fit is of the shape by octaves, not of single partials.
     public struct Violin: Instrument.Bowed {
         /// The sounding length of the strings, nut to bridge.
         public var length: Space::Space.Length<Space.Physical, Double>
@@ -83,19 +86,50 @@ extension Instrument.Violin {
     /// own flattening as well as the flesh's give.
     static let shortening = [0.00192, 0.00256, 0.00272, 0.00312]
 
-    /// A0, CBR, B1− and B1+ (Woodhouse 2014); the air's A0 moves the bridge little and breathes through the f-holes.
+    /// A0, CBR, B1− and B1+ (frequencies near Woodhouse 2014; sharpness and strength chosen); the air's A0 moves the
+    /// bridge little and breathes through the f-holes.
+    ///
+    /// The areas are fitted to the recorded open strings (see `Violin`), under two conditions that are chosen:
+    ///
+    /// - Area × strength adds to nothing over the four. WHY: far above itself a resonance heard by how it quickens
+    ///   sends the bare pull of the string on, at every frequency; with the sum at nothing the four leave nothing up
+    ///   there of a pull across the top, where the row is what sounds. (Of a pull up out of the top they still leave
+    ///   something, by the draws: the bow pulls across.) The fit then puts A0 against the three resonances of the wood,
+    ///   as the air moving out through the f-holes is against the plates moving in.
+    /// - No resonance stands much higher at its peak than 1 Pa at a metre per newton, both directions of the stage
+    ///   summed, so no single note booms; B1+ is at that limit at the fitted areas (1.1 after the scaling `area` tells of).
+    ///
+    /// A0's area is large because its strength at the bridge is small: the fit gives only their product.
+    ///
+    /// The four areas stand 5 dB under what the fit gives (0.1287, −0.0233, −0.0092 and −0.0240 m²). WHY: a string
+    /// bowed on this grid pulls at the bridge under its own pitch too, in lines a tenth of the note apart, 20 to 30 dB
+    /// under the note, where a recorded violin has 35 to 65 dB (rule-codes/acoustics#2). At the fitted areas these
+    /// four resonances sound that pull 15 to 22 dB under a note on the E string, as a second, wrong tone; 10 dB under
+    /// them the open G and D strings are 10 to 18 dB too bright against the recording. At 5 dB both faults are about
+    /// half. The fitted areas come back when the string no longer pulls so.
     static let signature: [Instrument.Fiddle.Signature] = [
-        .init(frequency: 275, sharpness: 15, strength: 0.4, area: 0.016),
-        .init(frequency: 405, sharpness: 30, strength: 0.5, area: 0.008),
-        .init(frequency: 460, sharpness: 35, strength: 1.2, area: 0.032),
-        .init(frequency: 530, sharpness: 35, strength: 1.2, area: 0.032),
+        .init(frequency: 275, sharpness: 15, strength: 0.4, area: 0.0724),
+        .init(frequency: 405, sharpness: 30, strength: 0.5, area: -0.0131),
+        .init(frequency: 460, sharpness: 35, strength: 1.2, area: -0.0052),
+        .init(frequency: 530, sharpness: 35, strength: 1.2, area: -0.0135),
     ]
     /// The dense row: from 600 Hz, about 40 Hz apart, to 10 kHz (chosen).
     static let row = (from: 600.0, spacing: 40.0, to: 10_000.0)
     /// The bridge hill, near 2.5 kHz, about two thirds of an octave wide (chosen near Woodhouse 2014).
     static let hill = (frequency: 2_500.0, width: 0.6)
-    /// The breathing area of the dense row at its foot, in m² (chosen).
-    static let area = 0.016
+    /// The breathing area of the dense row where it is largest, in m²: fitted to the recorded open strings, then all
+    /// areas scaled together so the body is as loud from 600 to 2400 Hz as it was before the fit (the middle of what
+    /// the earlier, chosen areas gave over 24 seeds: 0.21 Pa at a metre per newton, both directions summed).
+    static let area = 0.0021
+    /// Where the row's sound changes hands, a little above the bridge hill: fitted to the recorded open strings, with
+    /// the fall above it taken as the square of the frequency (chosen: the fit hardly tells a square from a steeper
+    /// fall).
+    static let corner = 3_000.0
+    /// The chance part against the part that goes with the bridge (chosen). WHY: at 3 an octave band of an open
+    /// string moves by 2 dB from seed to seed (the spread over 24 seeds; 3.4 dB in the worst band), and above 3 kHz
+    /// the body still has peaks and dips of some 4 dB either way for a vibrato to move the partials through. Smaller
+    /// is smoother; larger makes the body a draw of chance again.
+    static let scatter = 3.0
     /// Below about 600 Hz a violin sends the same sound all round (chosen).
     static let together = 600.0
 
@@ -111,6 +145,8 @@ extension Instrument.Violin {
             row: Self.row,
             hill: Self.hill,
             area: Self.area,
+            corner: Self.corner,
+            scatter: Self.scatter,
             together: Self.together
         )
     }

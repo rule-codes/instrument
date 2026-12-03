@@ -7,8 +7,9 @@ extension Instrument {
     /// A first version. The strings are a modern synthetic-cored set at tensions makers quote (chosen). The body is the
     /// violin's signature resonances moved down to a cello's size, about an octave and a fifth lower (A0 near 100 Hz,
     /// B1− and B1+ near 170 and 200 Hz; chosen), then a dense row placed by chance, lifted around the bridge's own
-    /// resonance near 1 kHz (chosen). Their sharpness, strength and breathing area are chosen, not fitted: no
-    /// recording of a cello has been fitted yet.
+    /// resonance near 1 kHz (chosen). Their sharpness and strength at the bridge are chosen: no table of a cello's
+    /// resonances was at hand. What is heard of them is fitted to recorded cello notes (see `signature`, `area` and
+    /// `corner`).
     public struct Cello: Instrument.Bowed {
         /// The sounding length of the strings, nut to bridge.
         public var length: Space::Space.Length<Space.Physical, Double>
@@ -78,19 +79,37 @@ extension Instrument.Cello {
     /// sits nearer the bridge than the bare length: it makes up for the bow's own flattening.
     static let shortening = [-0.00219, -0.00031, 0.00067, 0.00048]
 
-    /// The cello's A0, a lower plate resonance, and B1− and B1+ (chosen).
+    /// The cello's A0, a lower plate resonance, and B1− and B1+ (frequencies, sharpness and strength chosen).
+    ///
+    /// The areas are fitted, with `area` and `corner`, to eight notes of the University of Iowa's bowed cello at mf:
+    /// the four open strings and E2, B2, F3 and B3 stopped. What is matched is the share of each octave band, 63 Hz
+    /// to 8 kHz, in the whole note, with the body applied at the recorded pitch to what the bowed strings pull the
+    /// bridge with; and, at less weight, how far apart the open strings' levels are (the recordings' gain is not
+    /// stated). Three things are held as on the violin: A0 against the three resonances of the wood; area × strength
+    /// adding to nothing over the four, for an across pull; and no peak above 1 Pa at a metre per newton (the highest
+    /// here is B1+, at 0.16). The fit leaves the two middle resonances almost silent. WHY A0 is so much smaller than
+    /// the violin's fit carried over by scale gave (0.165): the open G sits on A0, and with that area it sounded 8 dB
+    /// above the mean of the four open strings, where the recorded G is 0.5 dB above it.
     static let signature: [Instrument.Fiddle.Signature] = [
-        .init(frequency: 100, sharpness: 15, strength: 0.4, area: 0.02),
-        .init(frequency: 145, sharpness: 30, strength: 0.5, area: 0.01),
-        .init(frequency: 170, sharpness: 35, strength: 1.2, area: 0.04),
-        .init(frequency: 200, sharpness: 35, strength: 1.2, area: 0.04),
+        .init(frequency: 100, sharpness: 15, strength: 0.4, area: 0.0652),
+        .init(frequency: 145, sharpness: 30, strength: 0.5, area: -0.0010),
+        .init(frequency: 170, sharpness: 35, strength: 1.2, area: -0.0001),
+        .init(frequency: 200, sharpness: 35, strength: 1.2, area: -0.0212),
     ]
     /// The dense row: from 230 Hz, about 20 Hz apart, to 6 kHz (chosen).
     static let row = (from: 230.0, spacing: 20.0, to: 6_000.0)
     /// The bridge's resonance, near 1 kHz, about two thirds of an octave wide (chosen).
     static let hill = (frequency: 1_000.0, width: 0.6)
-    /// The breathing area of the dense row at its foot, in m² (chosen).
-    static let area = 0.02
+    /// The breathing area of the dense row where it is largest, in m² (fitted with `signature`). The fit sets how
+    /// loud the row is against the signature resonances. How loud the whole body is, is chosen: the four open strings
+    /// at mf sound as loud, in the mean, as they did before the fit. That puts the body at 0.070 Pa at a metre per
+    /// newton from 230 to 920 Hz (the middle of 24 seeds, both directions summed), where the earlier, chosen areas
+    /// gave 0.038.
+    static let area = 0.0052
+    /// Where the row's sound changes hands, as the violin's does at 3 kHz (fitted with `signature`).
+    static let corner = 1_400.0
+    /// The chance part against the part that goes with the bridge: as the violin's (chosen).
+    static let scatter = 3.0
     /// Below about 250 Hz a cello sends the same sound all round (chosen).
     static let together = 250.0
 
@@ -106,6 +125,8 @@ extension Instrument.Cello {
             row: Self.row,
             hill: Self.hill,
             area: Self.area,
+            corner: Self.corner,
+            scatter: Self.scatter,
             together: Self.together
         )
     }

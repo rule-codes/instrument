@@ -131,7 +131,7 @@ extension `Instrument Tests`.Bowed {
             #expect(modes.allSatisfy { $0.driven.count == 2 && $0.heard.count == 3 })
             let low = modes[0].heard.map(\.moving)
             #expect(low.allSatisfy { $0 == low[0] })
-            #expect(Set(modes[modes.endIndex - 1].heard.map(\.moving)).count == 3)
+            #expect(Set(modes[modes.endIndex - 1].heard.map(\.turning)).count == 3)
         }
     }
 
