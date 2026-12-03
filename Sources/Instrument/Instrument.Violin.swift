@@ -105,8 +105,10 @@ extension Instrument.Violin {
     /// bowed on this grid pulls at the bridge under its own pitch too, in lines a tenth of the note apart, 20 to 30 dB
     /// under the note, where a recorded violin has 35 to 65 dB (rule-codes/acoustics#2). At the fitted areas these
     /// four resonances sound that pull 15 to 22 dB under a note on the E string, as a second, wrong tone; 10 dB under
-    /// them the open G and D strings are 10 to 18 dB too bright against the recording. At 5 dB both faults are about
-    /// half. The fitted areas come back when the string no longer pulls so.
+    /// them the open G and D strings are 10 to 18 dB too bright against the recording. At 5 dB the pull is 16 to 24 dB
+    /// under a note on the E string and the G and D strings are 7 to 15 dB too bright above 2.8 kHz: little is won
+    /// either way, and which fault is heard more is not known. The fitted areas come back when the string no longer
+    /// pulls so.
     static let signature: [Instrument.Fiddle.Signature] = [
         .init(frequency: 275, sharpness: 15, strength: 0.4, area: 0.0724),
         .init(frequency: 405, sharpness: 30, strength: 0.5, area: -0.0131),
