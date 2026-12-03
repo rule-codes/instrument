@@ -73,9 +73,22 @@ extension Instrument.Contrabass {
     /// The body's low resonances: the air resonance near 65 Hz and the top's near 110 Hz (Askenfelt 1982, p. 158; the
     /// peak near 100 Hz he reports is this same top resonance, p. 156), and the one suspected at 150 to 158 Hz (Brown
     /// 2004, p. 81). Sharpness and strength are fitted; the air resonance moves the bridge little and is heard much.
-    static let low: [(frequency: Double, sharpness: Double, strength: Double, heard: Double)] = [
-        (65, 5, 1.6, 13), (110, 9, 1.6, 1.75), (154, 26, 1.6, 2.2),
+    /// `area` is the area that breathes with each, in m², heard as the bowed bodies' are (see `areas`).
+    static let low: [(frequency: Double, sharpness: Double, strength: Double, area: Double)] = [
+        (65, 5, 1.6, 2.413), (110, 9, 1.6, 0.3248), (154, 26, 1.6, 0.4083),
     ]
+
+    /// The areas that breathe with the body's even row, in m²: below 400 Hz with `below` up to 230 Hz, less as the
+    /// cube of the frequency above it; above 400 Hz with at most `above`, near 1.3 kHz.
+    ///
+    /// A resonance that breathes with an area S is heard at a metre as ρ S / 4π times how fast that area quickens
+    /// (below 400 Hz: its speed times its own angular frequency), in pascals, as the violin's and the cello's bodies
+    /// are. The areas are not measured: they stand, with `colour`, for the pressure a newton at the bridge raises,
+    /// which is area × strength over `mass`. Their shape over frequency is the fit to the reference line. Their size is
+    /// 35 dB under the gains heard before, so that the bass sends out as much of its pluck's work as the lute's
+    /// computed body does: measured alike on the same renders, sound over the pluck's work, the bass sent out 6.5 to 34
+    /// times it, which is now 0.2 to 1.1 %, and the lute 0.3 to 1.3 %.
+    static let areas = (below: 1.114, above: 0.1114)
 
     /// How much more or less each part of the body is heard than the even body above gives, in decibels by
     /// frequency: fitted to the level of every partial of every note of the reference line. It stands for the real
@@ -262,18 +275,19 @@ extension Instrument.Contrabass {
         using generator: inout some RandomNumberGenerator
     ) -> [Acoustics.Resonator.Mode] {
         var body = Instrument.Resonances(ears: Int(clamping: ears), mass: mass, upward: upward)
+        let air = Instrument.air.density.underlying
         func add(
             _ frequency: Double,
             _ sharpness: Loss::Loss.Quality.Value<Double>,
             _ strength: Double,
-            _ loud: Double,
+            _ area: Double,
             falling: Bool = false
         ) {
             body.add(
                 frequency,
                 sharpness: sharpness,
                 strength: strength,
-                loud: loud,
+                loud: air * area / (4 * Double.pi),
                 together: Swift.min(1, Swift.max(0, (400 - frequency) / 250)),
                 tint: Self.coloured(frequency),
                 falling: falling,
@@ -281,7 +295,7 @@ extension Instrument.Contrabass {
             )
         }
         for low in Self.low {
-            add(low.frequency, Loss::Loss.Quality.amount(low.sharpness), low.strength, low.heard, falling: true)
+            add(low.frequency, Loss::Loss.Quality.amount(low.sharpness), low.strength, low.area, falling: true)
         }
         var frequency = 178.0
         while frequency < 400 {
@@ -290,7 +304,7 @@ extension Instrument.Contrabass {
                 frequency * (1 + 0.03 * Instrument.Resonances.bell(using: &generator)),
                 sharpness * 32 / 38,
                 0.5,
-                6.0 * thinning * thinning * thinning,
+                Self.areas.below * thinning * thinning * thinning,
                 falling: true
             )
             frequency += 24
@@ -304,11 +318,13 @@ extension Instrument.Contrabass {
                 1 + 0.5 * Double.math.exp(-first * first) + 0.5 * Double.math.exp(-second * second)
                 + 0.5 * Double.math.exp(-third * third)
             let climb = Swift.min(1, Swift.max(0, Double.math.log2(frequency / 400) / Double.math.log2(650.0 / 400)))
-            let loud =
-                frequency < 1_300
-                ? 0.16 + 0.14 * climb
-                : 0.3 * Double.math.pow(1_300 / frequency, 2.5)
-            add(frequency, sharpness, 0.5 * rises * Double.math.pow(2, -0.25 * Swift.max(octave, 0)), 2 * loud)
+            let share = frequency < 1_300 ? (0.16 + 0.14 * climb) / 0.3 : Double.math.pow(1_300 / frequency, 2.5)
+            add(
+                frequency,
+                sharpness,
+                0.5 * rises * Double.math.pow(2, -0.25 * Swift.max(octave, 0)),
+                Self.areas.above * share
+            )
             let draw: Double = generator.unit()
             frequency += 13 * (0.4 + 1.2 * draw)
         }

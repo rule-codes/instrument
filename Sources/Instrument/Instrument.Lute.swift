@@ -23,8 +23,12 @@ extension Instrument {
         public var cells: Int
         /// How many of the shell's and of the coupled body's lowest modes are kept.
         public var count: Int
-        /// The loss factor of the wood of the bowl and the board (chosen: no measured value for a lute's woods was
-        /// reached, and swift-acoustics-cavity's lute takes the same).
+        /// The loss factor of the wood of the bowl and the board: an effective one, standing also for the losses the
+        /// computed body leaves out (glue, bars, bridge, the player's hold). No measured value for a lute was reached.
+        /// A guitar's body has modal loss factors of 1 to 2 % (Elie, Gautier and David 2012, "Macro parameters
+        /// describing the mechanical behavior of classical guitars", JASA). At 0.03 the modes from 300 Hz to 1.2 kHz whose energy is mostly in the
+        /// wood have Q of 17 to 45, the one at 370 Hz 35; at 0.01 that one had 104, and F sharp 4, on it, sounded as
+        /// three lines 5 to 12 dB apart, where now the two beside it are 21 dB under.
         public var loss: Double
 
         public init(
@@ -45,7 +49,7 @@ extension Instrument {
             strings: Courses = Lute.inG,
             cells: Int = 12,
             count: Int = 300,
-            loss: Double = 0.01
+            loss: Double = 0.03
         ) {
             self.length = length
             self.ringing = ringing

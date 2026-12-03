@@ -77,6 +77,44 @@ extension `Instrument Tests`.Contrabass {
         #expect(abs(1_200 * log2(heard / wanted)) < 3.5)
     }
 
+    /// An open string plucked as `tune` plucks it sends out, from its release to two seconds on, less sound than the
+    /// energy the string and body lose meanwhile: the sound at a metre, taken equal all round from the mean square of
+    /// the two directions, as 4π p² / ρc. Over four seconds on this body, heard through areas, the four strings send
+    /// out 4 to 49 % of it (the G string most); heard through the earlier gains they sent out 120 to 1500 times it.
+    ///
+    /// Four plucks of two seconds: run optimized only.
+    @Test(.enabled(if: optimized), arguments: 0..<4)
+    func `A plucked open string sends out less sound than the energy it loses`(string: Int) {
+        let bass = Instrument.Contrabass()
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let whole = bass.sounding(heard: 2, every: Time.Duration.seconds(Self.interval), using: &generator)
+        var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
+        var plucking = bass.fingertip(at: bass.length - 0.20, centre: .init(up: 0.004, across: -0.0085))
+        plucking.damping = 10
+        one.strings[0].fingers = [plucking]
+        let air = 1.204 * 343.2
+        var released: Double?
+        var sent = 0.0
+        (0..<Int(2.1 / Self.interval)).forEach { step in
+            let now = Double(step) * Self.interval
+            if now > 0.04, now < 0.08 {
+                one.strings[0].fingers[0].speed.across = 0.3
+                one.strings[0].fingers[0].centre.across += `Instrument Tests`.metres(0.3 * Self.interval)
+            } else if now >= 0.08 {
+                one.strings[0].fingers[0].speed.across = 0
+                one.strings[0].fingers[0].centre.up = 0.05
+            }
+            one.advance()
+            guard now >= 0.1 else { return }
+            if released == nil { released = one.energy.underlying }
+            let square = one.heard.map { $0 * $0 }.reduce(0, +) / Double(one.heard.count)
+            sent += 4 * Double.pi * square / air * Self.interval
+        }
+        let lost = (released ?? 0) - one.energy.underlying
+        #expect(lost > 0)
+        #expect(sent < lost, "sent \(sent) J of \(lost) J lost")
+    }
+
     /// The open strings' pitches, low to high, in hertz.
     static let open = [41.2034, 55.0, 73.4162, 97.9989]
 
