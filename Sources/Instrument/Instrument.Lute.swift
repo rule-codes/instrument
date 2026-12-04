@@ -75,7 +75,7 @@ extension Instrument.Lute {
         message: "cells and count are Cardinal counts: pass Cardinal(UInt(n)), or a literal"
     )
     @_disfavoredOverload
-    public init<Cells: BinaryInteger, Count: BinaryInteger>(
+    public init(
         length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
         ringing: Instrument.Ringing = .fitted(
             .init(
@@ -91,8 +91,8 @@ extension Instrument.Lute {
         rose: Instrument.Rose = .init(),
         bridge: Instrument.Bridge = .init(),
         strings: Instrument.Courses = Instrument.Lute.inG,
-        cells: Cells = 12,
-        count: Count = 300,
+        cells: some BinaryInteger,
+        count: some BinaryInteger,
         loss: Double = 0.03
     ) {
         self.init(
@@ -106,6 +106,88 @@ extension Instrument.Lute {
             bridge: bridge,
             strings: strings,
             cells: Cardinal(UInt(cells)),
+            count: Cardinal(UInt(count)),
+            loss: loss
+        )
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "cells and count are Cardinal counts: pass Cardinal(UInt(n)), or a literal"
+    )
+    @_disfavoredOverload
+    public init(
+        length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
+        ringing: Instrument.Ringing = .fitted(
+            .init(
+                low: Time.Duration.seconds(5),
+                high: Time.Duration.seconds(0.6),
+                top: Frequency.hertz(2_500)
+            )
+        ),
+        tip: Instrument.Loss = .init(damping: Slowness.amount(13.5), friction: Instrument.Loss.skin, creep: Velocity.amount(0.000094)),
+        bowl: Instrument.Bowl = .gamut,
+        soundboard: Instrument.Soundboard = .init(),
+        bars: Instrument.Bars = .init(),
+        rose: Instrument.Rose = .init(),
+        bridge: Instrument.Bridge = .init(),
+        strings: Instrument.Courses = Instrument.Lute.inG,
+        cells: some BinaryInteger,
+        loss: Double = 0.03
+    ) {
+        self.init(
+            length: length,
+            ringing: ringing,
+            tip: tip,
+            bowl: bowl,
+            soundboard: soundboard,
+            bars: bars,
+            rose: rose,
+            bridge: bridge,
+            strings: strings,
+            cells: Cardinal(UInt(cells)),
+            count: 300,
+            loss: loss
+        )
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "cells and count are Cardinal counts: pass Cardinal(UInt(n)), or a literal"
+    )
+    @_disfavoredOverload
+    public init(
+        length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
+        ringing: Instrument.Ringing = .fitted(
+            .init(
+                low: Time.Duration.seconds(5),
+                high: Time.Duration.seconds(0.6),
+                top: Frequency.hertz(2_500)
+            )
+        ),
+        tip: Instrument.Loss = .init(damping: Slowness.amount(13.5), friction: Instrument.Loss.skin, creep: Velocity.amount(0.000094)),
+        bowl: Instrument.Bowl = .gamut,
+        soundboard: Instrument.Soundboard = .init(),
+        bars: Instrument.Bars = .init(),
+        rose: Instrument.Rose = .init(),
+        bridge: Instrument.Bridge = .init(),
+        strings: Instrument.Courses = Instrument.Lute.inG,
+        count: some BinaryInteger,
+        loss: Double = 0.03
+    ) {
+        self.init(
+            length: length,
+            ringing: ringing,
+            tip: tip,
+            bowl: bowl,
+            soundboard: soundboard,
+            bars: bars,
+            rose: rose,
+            bridge: bridge,
+            strings: strings,
+            cells: 12,
             count: Cardinal(UInt(count)),
             loss: loss
         )
