@@ -9,18 +9,5 @@ extension Instrument {
             self.pitch = pitch
             self.strings = strings
         }
-
-        /// One string of a course.
-        public struct String: Hashable, Sendable {
-            /// How many semitones above the course's pitch it sounds: 0 for a unison, 12 for an octave.
-            public var above: Int
-            /// How many cents it is tuned off that.
-            public var cents: Double
-
-            public init(above: Int = 0, cents: Double = 0) {
-                self.above = above
-                self.cents = cents
-            }
-        }
     }
 }

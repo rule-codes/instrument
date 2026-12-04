@@ -5,30 +5,6 @@ extension Instrument {
     /// What makes one instrument of the violin family that one: its strings, fingerboard, hand and body. The violin
     /// and the cello each give one.
     struct Fiddle {
-        struct Course {
-            let pitch: Pitch
-            /// The pull, in newtons.
-            let tension: Double
-            /// The outer diameter the air flows round, in metres.
-            let diameter: Double
-            /// Bending stiffness, in N m².
-            let stiffness: Double
-            /// A plain steel string loses and twists as steel; the others have a synthetic core, lose as nylon and
-            /// twist as a wound string.
-            let steel: Bool
-        }
-
-        /// One resonance of the body below its dense row: frequency, quality factor, how strongly the bridge moves it
-        /// against the others, and the area that breathes with it, in m². An area below zero breathes in where the
-        /// others breathe out. The area is fitted, not measured on a body: it stands for the pressure a newton of pull
-        /// across the top raises through the resonance, which is area × strength over the body's mass.
-        struct Signature {
-            let frequency: Double
-            let sharpness: Double
-            let strength: Double
-            let area: Double
-        }
-
         let length: Double
         let courses: [Course]
         /// Where the fingerboard ends, from the nut.

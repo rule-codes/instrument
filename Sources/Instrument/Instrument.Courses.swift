@@ -9,13 +9,16 @@ extension Instrument {
             self.courses = courses
             self.tension = tension
         }
+    }
+}
 
-        /// Every string at `tension`.
-        public func tension(_ tension: Force.Value<Double>) -> Self {
-            var courses = self
-            courses.tension = tension
-            return courses
-        }
+extension Instrument.Courses {
+
+    /// Every string at `tension`.
+    public func tension(_ tension: Force.Value<Double>) -> Self {
+        var courses = self
+        courses.tension = tension
+        return courses
     }
 }
 

@@ -47,8 +47,8 @@ extension Instrument {
             rose: Rose = .init(),
             bridge: Bridge = .init(),
             strings: Courses = Lute.inG,
-            cells: Int = 12,
-            count: Int = 300,
+            cells: Cardinal = 12,
+            count: Cardinal = 300,
             loss: Double = 0.03
         ) {
             self.length = length
@@ -60,10 +60,55 @@ extension Instrument {
             self.rose = rose
             self.bridge = bridge
             self.strings = strings
-            self.cells = cells
-            self.count = count
+            self.cells = Int(bitPattern: cells)
+            self.count = Int(bitPattern: count)
             self.loss = loss
         }
+    }
+}
+
+extension Instrument.Lute {
+
+    @available(
+        *,
+        deprecated,
+        message: "cells and count are Cardinal counts: pass Cardinal(UInt(n)), or a literal"
+    )
+    @_disfavoredOverload
+    public init<Cells: BinaryInteger, Count: BinaryInteger>(
+        length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
+        ringing: Instrument.Ringing = .fitted(
+            .init(
+                low: Time.Duration.seconds(5),
+                high: Time.Duration.seconds(0.6),
+                top: Frequency.hertz(2_500)
+            )
+        ),
+        tip: Instrument.Loss = .init(damping: Slowness.amount(13.5), friction: Instrument.Loss.skin, creep: Velocity.amount(0.000094)),
+        bowl: Instrument.Bowl = .gamut,
+        soundboard: Instrument.Soundboard = .init(),
+        bars: Instrument.Bars = .init(),
+        rose: Instrument.Rose = .init(),
+        bridge: Instrument.Bridge = .init(),
+        strings: Instrument.Courses = Instrument.Lute.inG,
+        cells: Cells = 12,
+        count: Count = 300,
+        loss: Double = 0.03
+    ) {
+        self.init(
+            length: length,
+            ringing: ringing,
+            tip: tip,
+            bowl: bowl,
+            soundboard: soundboard,
+            bars: bars,
+            rose: rose,
+            bridge: bridge,
+            strings: strings,
+            cells: Cardinal(UInt(cells)),
+            count: Cardinal(UInt(count)),
+            loss: loss
+        )
     }
 }
 
@@ -275,7 +320,7 @@ extension Instrument.Lute {
 
     /// The body computed from the lute's parts. It takes seconds; compute it once and keep it.
     public func resonance() throws(Instrument.Error) -> Instrument.Resonance {
-        try Instrument.Resonance(assembly, cells: cells, count: count, loss: loss)
+        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss)
     }
 
     /// The whole instrument on `resonance`, ready to be played and stepped: every string pulls at its course's

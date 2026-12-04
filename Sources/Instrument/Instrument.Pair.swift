@@ -1,7 +1,7 @@
 extension Instrument {
 
     /// Two parts laid one after the other.
-    public struct Pair<First: Instrument.Part, Second: Instrument.Part>: Instrument.Part {
+    public struct Pair<First: Instrument.Part, Second: Instrument.Part> {
         public var first: First
         public var second: Second
 
@@ -9,13 +9,16 @@ extension Instrument {
             self.first = first
             self.second = second
         }
+    }
+}
 
-        public var body: Never { fatalError("a pair lays its parts") }
+extension Instrument.Pair: Instrument.Part {
 
-        public func assemble(into assembly: inout Instrument.Assembly) {
-            first.assemble(into: &assembly)
-            second.assemble(into: &assembly)
-        }
+    public var body: Never { fatalError("a pair lays its parts") }
+
+    public func assemble(into assembly: inout Instrument.Assembly) {
+        first.assemble(into: &assembly)
+        second.assemble(into: &assembly)
     }
 }
 

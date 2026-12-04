@@ -17,8 +17,8 @@ extension Instrument {
         /// of the body, and a wall loss factor of `loss`.
         public init(
             _ assembly: Instrument.Assembly,
-            cells: Int,
-            count: Int,
+            cells: Cardinal,
+            count: Cardinal,
             loss: Double
         ) throws(Instrument.Error) {
             guard
@@ -35,7 +35,7 @@ extension Instrument {
                     under: bowl.curve,
                     around: bowl.centre,
                     depth: bowl.depth.underlying,
-                    cells: Cardinal(UInt(cells))
+                    cells: cells
                 )
             } catch {
                 throw .mesh(error)
@@ -94,7 +94,7 @@ extension Instrument {
                 throw .mesh(error)
             }
             do throws(Acoustics.Shell.Error) {
-                walls = try Acoustics.Shell.Modes(shell, count: count)
+                walls = try Acoustics.Shell.Modes(shell, count: Int(bitPattern: count))
             } catch {
                 throw .shell(error)
             }
@@ -121,7 +121,7 @@ extension Instrument {
                             at: Point(x: centre.x, y: 0, z: 0)
                         )
                     ],
-                    count: count
+                    count: Int(bitPattern: count)
                 )
             } catch {
                 throw .cavity(error)
@@ -260,5 +260,23 @@ extension Instrument.Resonance {
             )
         }
         return Acoustics.Resonator(resonances.filter { $0.mass.underlying > 0 }, every: interval)
+    }
+}
+
+extension Instrument.Resonance {
+
+    @available(
+        *,
+        deprecated,
+        message: "rewrite: Resonance.init($0, cells: Cardinal(UInt($1)), count: Cardinal(UInt($2)), loss: $3)"
+    )
+    @_disfavoredOverload
+    public init(
+        _ assembly: Instrument.Assembly,
+        cells: some BinaryInteger,
+        count: some BinaryInteger,
+        loss: Double
+    ) throws(Instrument.Error) {
+        try self.init(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss)
     }
 }
