@@ -48,7 +48,7 @@ extension `Instrument Tests`.Bowed {
         bowing.heard.reserveCapacity(steps)
         let clock = ContinuousClock()
         let start = clock.now
-        for step in 0..<steps {
+        (0..<steps).forEach { step in
             let time = Double(step) * interval
             let rising = min(time / 0.05, 1)
             sounding.strings[course].bow = .init(
@@ -278,7 +278,7 @@ extension `Instrument Tests`.Bowed {
     /// 104 bowed notes: run optimized only.
     @Test(.enabled(if: optimized), arguments: ["violin", "cello"], 0..<4)
     func `Every string open and stopped up to an octave, bowed, sounds within ten cents`(which: String, string: Int) {
-        for semitones in 0...12 {
+        (0...12).forEach { semitones in
             let wanted: Double
             let heard: Double?
             if which == "violin" {
@@ -292,7 +292,7 @@ extension `Instrument Tests`.Bowed {
             }
             guard let heard else {
                 Issue.record("\(which) \(string) +\(semitones): no pitch")
-                continue
+                return
             }
             let cents = 1_200 * log2(heard / wanted)
             print("TUNED \(which) \(string) +\(semitones): \(Self.fixed(cents, 1)) cents")
@@ -303,7 +303,7 @@ extension `Instrument Tests`.Bowed {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TUNE"] != nil), arguments: ["violin", "cello"], 0..<4)
     func `Tune survey`(which: String, string: Int) {
         var line = "TUNE \(which) \(string):"
-        for semitones in 0...12 {
+        (0...12).forEach { semitones in
             let wanted: Double
             let heard: Double?
             if which == "violin" {

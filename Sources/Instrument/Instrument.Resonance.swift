@@ -192,7 +192,6 @@ extension Instrument.Resonance {
     ) -> [Double] {
         for face in faces where face.count == 4 {
             let c = face.map { points[$0] }
-            // Newton on the bilinear map from (ξ, η) in [−1, 1]² to the face, corners counterclockwise.
             var (xi, eta) = (0.0, 0.0)
             for _ in 0..<20 {
                 let n = [(1 - xi) * (1 - eta), (1 + xi) * (1 - eta), (1 + xi) * (1 + eta), (1 - xi) * (1 + eta)].map {
@@ -201,7 +200,7 @@ extension Instrument.Resonance {
                 let dxi = [-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)].map { $0 / 4 }
                 let deta = [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi].map { $0 / 4 }
                 var (fx, fy, a, b, cc, d) = (-place.x, -place.y, 0.0, 0.0, 0.0, 0.0)
-                for k in 0..<4 {
+                (0..<4).forEach { k in
                     fx += n[k] * c[k].x
                     fy += n[k] * c[k].y
                     a += dxi[k] * c[k].x
