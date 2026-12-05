@@ -15,12 +15,6 @@ extension `Instrument Tests`.Bowed {
         value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
     }
 
-    #if DEBUG
-        static let optimized = false
-    #else
-        static let optimized = true
-    #endif
-
     /// What bowing one open string of a whole instrument gives: the string's sliding speed past the bow at each step,
     /// what one direction hears, and the seconds of computing it took.
     struct Bowing {
@@ -171,7 +165,7 @@ extension `Instrument Tests`.Bowed {
     /// bows its softest notes (0.2 m/s, a tenth from the bridge) and its loudest (0.5 m/s, a twelfth). Each string
     /// twists under the bow, and the violin's E loses as steel. The cello's lower strings
     /// take up to 0.7 s to settle, so it is bowed for 2 s.
-    @Test(.enabled(if: optimized), arguments: ["violin", "cello"], 0..<4)
+    @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
     func `Bowed open strings settle into Helmholtz motion across their range on the whole instrument`(
         which: String,
         course: Int
@@ -279,7 +273,7 @@ extension `Instrument Tests`.Bowed {
     /// bridge than the plain length. An open string has no tip to fit, and sounds up to six cents flat.
     ///
     /// 104 bowed notes: run optimized only.
-    @Test(.enabled(if: optimized), arguments: ["violin", "cello"], 0..<4)
+    @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
     func `Every string open and stopped up to an octave, bowed, sounds within ten cents`(which: String, string: Int) {
         (0...12).forEach { semitones in
             let wanted: Double

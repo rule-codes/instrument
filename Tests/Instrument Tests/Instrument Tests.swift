@@ -19,6 +19,13 @@ extension `Instrument Tests` {
         }
     }
 
+    /// Whether this build is optimized: the simulations of whole instruments run in an optimized build only.
+    #if DEBUG
+        static let optimized = false
+    #else
+        static let optimized = true
+    #endif
+
     static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
     /// Straight above the head, and tilted 0.9 rad from it at 0 and at 1.6 rad around from the stroke.

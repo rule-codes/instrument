@@ -75,8 +75,9 @@ extension `Instrument Tests`.Lute {
 
     /// rule-codes/acoustics-string#1: a stopped pitch moved a grid step at a time, so a fret could miss by
     /// half a grid step; now it moves with the fingertip. Each course and fret is a case of its own, so that they run
-    /// side by side (rule-codes/instrument#1).
-    @Test(arguments: fundamentals, 0...7)
+    /// side by side (rule-codes/instrument#1). It runs in an optimized build only: each case simulates 38 400 steps,
+    /// which a debug build does not finish in a sweep's 30 minutes on a hosted Mac.
+    @Test(.enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"), arguments: fundamentals, 0...7)
     func `Every course sounds in tune open, and within two cents at each of its first seven frets`(
         string index: Int,
         frets: Int
