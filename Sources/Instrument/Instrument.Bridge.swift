@@ -29,18 +29,21 @@ extension Instrument {
             self.wood = wood
             self.spread = spread
         }
+    }
+}
 
-        /// The courses spread over `spread` across the bridge.
-        public func spread(_ spread: Space::Space.Length<Space.Physical, Double>) -> Self {
-            var bridge = self
-            bridge.spread = spread
-            return bridge
-        }
+extension Instrument.Bridge {
 
-        /// Across the bridge, where course `index` of `count` pulls.
-        func place(of index: Int, among count: Int) -> Double {
-            count > 1 ? spread.underlying / 2 - spread.underlying * Double(index) / Double(count - 1) : 0
-        }
+    /// The courses spread over `spread` across the bridge.
+    public func spread(_ spread: Space::Space.Length<Space.Physical, Double>) -> Self {
+        var bridge = self
+        bridge.spread = spread
+        return bridge
+    }
+
+    /// Across the bridge, where course `index` of `count` pulls.
+    func place(of index: Int, among count: Int) -> Double {
+        count > 1 ? spread.underlying / 2 - spread.underlying * Double(index) / Double(count - 1) : 0
     }
 }
 

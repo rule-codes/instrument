@@ -8,6 +8,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Contact", "Galerkin"]),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/level", branch: "main"),
         .package(url: "https://github.com/rule-codes/mesh", branch: "main"),
@@ -26,6 +27,7 @@ let package = Package(
                 .product(name: "Acoustics Resonator", package: "acoustics"),
                 .product(name: "Acoustics Shell", package: "acoustics"),
                 .product(name: "Acoustics String", package: "acoustics"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Level", package: "level"),
                 .product(name: "Mesh", package: "mesh"),

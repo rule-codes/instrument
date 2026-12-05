@@ -151,7 +151,10 @@ extension `Instrument Tests`.Contrabass {
             one.advance()
             if now >= 0.14 { trace.append(one.strings[0].shape[point].across.underlying) }
         }
-        guard let rate = try? Rate(Integer(96_000)), let signal = try? Signal(rate: rate, channels: [trace]) else {
+        let signal: Signal<Double>
+        do {
+            signal = try Signal(rate: Rate(Integer(96_000)), channels: [trace])
+        } catch {
             return nil
         }
         return signal.fundamental(near: wanted, within: 0.03)

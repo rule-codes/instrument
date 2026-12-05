@@ -26,14 +26,17 @@ extension Instrument {
             self.ends = ends
             self.wood = wood
         }
+    }
+}
 
-        /// The bars `middle` high in the middle and `ends` high at their ends.
-        public func height(middle: Space::Space.Length<Space.Physical, Double>, ends: Space::Space.Length<Space.Physical, Double>) -> Self {
-            var bars = self
-            bars.middle = middle
-            bars.ends = ends
-            return bars
-        }
+extension Instrument.Bars {
+
+    /// The bars `middle` high in the middle and `ends` high at their ends.
+    public func height(middle: Space::Space.Length<Space.Physical, Double>, ends: Space::Space.Length<Space.Physical, Double>) -> Self {
+        var bars = self
+        bars.middle = middle
+        bars.ends = ends
+        return bars
     }
 }
 

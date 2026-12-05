@@ -12,20 +12,23 @@ extension Instrument {
             self.thickness = thickness
             self.wood = wood
         }
+    }
+}
 
-        /// The board `thick`.
-        public func thickness(_ thick: Space::Space.Length<Space.Physical, Double>) -> Self {
-            var board = self
-            board.thickness = thick
-            return board
-        }
+extension Instrument.Soundboard {
 
-        /// The board of `wood`.
-        public func wood(_ wood: Instrument.Wood) -> Self {
-            var board = self
-            board.wood = wood
-            return board
-        }
+    /// The board `thick`.
+    public func thickness(_ thick: Space::Space.Length<Space.Physical, Double>) -> Self {
+        var board = self
+        board.thickness = thick
+        return board
+    }
+
+    /// The board of `wood`.
+    public func wood(_ wood: Instrument.Wood) -> Self {
+        var board = self
+        board.wood = wood
+        return board
     }
 }
 

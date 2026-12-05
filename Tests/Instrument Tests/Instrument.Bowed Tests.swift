@@ -48,7 +48,7 @@ extension `Instrument Tests`.Bowed {
         bowing.heard.reserveCapacity(steps)
         let clock = ContinuousClock()
         let start = clock.now
-        for step in 0..<steps {
+        (0..<steps).forEach { step in
             let time = Double(step) * interval
             let rising = min(time / 0.05, 1)
             sounding.strings[course].bow = .init(
@@ -147,10 +147,10 @@ extension `Instrument Tests`.Bowed {
         guard starts.count > run else { return nil }
         let gaps = zip(starts, starts.dropFirst()).map { Double($1 - $0) }
         let steady = Self.steady(Array(gaps.suffix(30)), period: period)
-        for first in 0..<(starts.count - run) where (first..<(first + run)).allSatisfy({ steady?.contains(gaps[$0]) ?? false }) {
-            return Double(starts[first]) * interval
+        let first = starts.indices.dropLast(run).first { first in
+            (first..<(first + run)).allSatisfy { steady?.contains(gaps[$0]) ?? false }
         }
-        return nil
+        return first.map { Double(starts[$0]) * interval }
     }
 
     /// The range of Schelleng's most force over which each open string settles into Helmholtz motion on the whole
@@ -261,7 +261,10 @@ extension `Instrument Tests`.Bowed {
             one.advance()
             if now >= from { trace.append(one.strings[0].shape[point].across.underlying) }
         }
-        guard let rate = try? Rate(Integer(96_000)), let signal = try? Signal(rate: rate, channels: [trace]) else {
+        let signal: Signal<Double>
+        do {
+            signal = try Signal(rate: Rate(Integer(96_000)), channels: [trace])
+        } catch {
             return nil
         }
         return signal.fundamental(near: wanted, within: 0.03)
@@ -278,7 +281,7 @@ extension `Instrument Tests`.Bowed {
     /// 104 bowed notes: run optimized only.
     @Test(.enabled(if: optimized), arguments: ["violin", "cello"], 0..<4)
     func `Every string open and stopped up to an octave, bowed, sounds within ten cents`(which: String, string: Int) {
-        for semitones in 0...12 {
+        (0...12).forEach { semitones in
             let wanted: Double
             let heard: Double?
             if which == "violin" {
@@ -292,7 +295,7 @@ extension `Instrument Tests`.Bowed {
             }
             guard let heard else {
                 Issue.record("\(which) \(string) +\(semitones): no pitch")
-                continue
+                return
             }
             let cents = 1_200 * log2(heard / wanted)
             print("TUNED \(which) \(string) +\(semitones): \(Self.fixed(cents, 1)) cents")
@@ -303,7 +306,7 @@ extension `Instrument Tests`.Bowed {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TUNE"] != nil), arguments: ["violin", "cello"], 0..<4)
     func `Tune survey`(which: String, string: Int) {
         var line = "TUNE \(which) \(string):"
-        for semitones in 0...12 {
+        (0...12).forEach { semitones in
             let wanted: Double
             let heard: Double?
             if which == "violin" {
