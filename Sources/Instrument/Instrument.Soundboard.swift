@@ -7,7 +7,7 @@ extension Instrument {
         /// 2.5 mm of Sitka spruce: the thickness Rossing (2010, p. 41) gives for a lute's top, citing Jahnel (1981).
         public init(
             thickness: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0025),
-            wood: Instrument.Wood = .sitkaSpruce
+            wood: Instrument.Wood = .spruce.sitka
         ) {
             self.thickness = thickness
             self.wood = wood

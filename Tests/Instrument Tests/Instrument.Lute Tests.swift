@@ -182,7 +182,7 @@ extension `Instrument Tests`.Lute {
         #expect(laid.rose == .init() && laid.bridge == .init() && laid.courses == Instrument.Lute.inG)
         let thinner = Instrument.Lute(soundboard: Instrument.Soundboard().thickness(Space.Physical.metres(0.002)))
         #expect(thinner.assembly.soundboard?.thickness == Space.Physical.metres(0.002))
-        let walnut = Instrument.Bowl.gamut.ribs(Space.Physical.metres(0.0015), of: .sitkaSpruce)
+        let walnut = Instrument.Bowl.gamut.ribs(Space.Physical.metres(0.0015), of: .spruce.sitka)
         #expect(Instrument.Lute(bowl: walnut).assembly.bowl?.ribs == Space.Physical.metres(0.0015))
     }
 

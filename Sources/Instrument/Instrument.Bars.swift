@@ -18,7 +18,7 @@ extension Instrument {
             width: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0042),
             middle: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0158),
             ends: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.006),
-            wood: Instrument.Wood = .sitkaSpruce
+            wood: Instrument.Wood = .spruce.sitka
         ) {
             self.at = at
             self.width = width

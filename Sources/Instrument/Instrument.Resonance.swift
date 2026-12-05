@@ -94,7 +94,7 @@ extension Instrument {
                 throw .mesh(error)
             }
             do throws(Acoustics.Shell.Error) {
-                walls = try Acoustics.Shell.Modes(shell, count: Int(bitPattern: count))
+                walls = try Acoustics.Shell.Modes.init(shell, count: Cardinal(UInt(Int(bitPattern: count))))
             } catch {
                 throw .shell(error)
             }
@@ -111,18 +111,13 @@ extension Instrument {
             )
             do throws(Acoustics.Cavity.Error) {
                 let enclosed = try Acoustics.Cavity.Modes(cavity, count: 12, air: air)
-                self.modes = try Acoustics.Cavity.Coupling(
-                    enclosed,
-                    walls: [wall],
-                    openings: [
+                self.modes = try Acoustics.Cavity.Coupling.init(enclosed, walls: [wall], openings: [
                         .circle(
                             radius: rose.radius,
                             thickness: board.thickness,
                             at: Point(x: centre.x, y: 0, z: 0)
                         )
-                    ],
-                    count: Int(bitPattern: count)
-                )
+                    ], count: Cardinal(UInt(Int(bitPattern: count))))
             } catch {
                 throw .cavity(error)
             }
@@ -219,7 +214,7 @@ extension Instrument.Resonance {
             }
             var sum = [Double](repeating: 0, count: modes.count)
             for (weight, vertex) in zip(n, face) {
-                for (index, value) in modes.reach(at: vertex, along: direction).enumerated() {
+                for (index, value) in modes.reach(at: Index(_unchecked: Ordinal(UInt(vertex))), along: direction).enumerated() {
                     sum[index] += weight * value
                 }
             }
