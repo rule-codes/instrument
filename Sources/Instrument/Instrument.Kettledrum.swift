@@ -145,7 +145,7 @@ extension Instrument.Kettledrum {
 
 extension Instrument.Kettledrum {
     /// The angle of a direction from straight above the head, the head lying in the plane z = 0.
-    static func tilt(of direction: Vector<3, Double>) -> Radian<Double> {
+    static func tilt(of direction: Vector<3, Double>) -> Angle.Radian.Value<Double> {
         Angle.Radian.amount(Double.acos(Swift.min(Swift.max(direction.z / direction.length, -1), 1)))
     }
 
