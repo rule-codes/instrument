@@ -94,7 +94,7 @@ extension Instrument {
                 throw .mesh(error)
             }
             do throws(Acoustics.Shell.Error) {
-                walls = try Acoustics.Shell.Modes.init(shell, count: Cardinal(UInt(Int(bitPattern: count))))
+                walls = try Acoustics.Shell.Modes(shell, count: Cardinal(UInt(Int(bitPattern: count))))
             } catch {
                 throw .shell(error)
             }
@@ -111,13 +111,18 @@ extension Instrument {
             )
             do throws(Acoustics.Cavity.Error) {
                 let enclosed = try Acoustics.Cavity.Modes(cavity, count: 12, air: air)
-                self.modes = try Acoustics.Cavity.Coupling.init(enclosed, walls: [wall], openings: [
+                self.modes = try Acoustics.Cavity.Coupling(
+                    enclosed,
+                    walls: [wall],
+                    openings: [
                         .circle(
                             radius: rose.radius,
                             thickness: board.thickness,
                             at: Point(x: centre.x, y: 0, z: 0)
                         )
-                    ], count: Cardinal(UInt(Int(bitPattern: count))))
+                    ],
+                    count: Cardinal(UInt(Int(bitPattern: count)))
+                )
             } catch {
                 throw .cavity(error)
             }
@@ -195,7 +200,7 @@ extension Instrument.Resonance {
                 let dxi = [-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)].map { $0 / 4 }
                 let deta = [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi].map { $0 / 4 }
                 var (fx, fy, a, b, cc, d) = (-place.x, -place.y, 0.0, 0.0, 0.0, 0.0)
-                (0..<4).forEach { k in
+                for k in (0..<4) {
                     fx += n[k] * c[k].x
                     fy += n[k] * c[k].y
                     a += dxi[k] * c[k].x

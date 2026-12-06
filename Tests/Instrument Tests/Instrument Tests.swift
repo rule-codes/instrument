@@ -94,7 +94,7 @@ extension `Instrument Tests`.Kettledrum {
             var touched = 0
             var grew = 0
             var loudest = 0.0
-            (0..<4_800).forEach { _ in
+            for _ in (0..<4_800) {
                 resonator.advance()
                 let energy = resonator.energy
                 if energy > last * (1 + 1e-11) { grew += 1 }

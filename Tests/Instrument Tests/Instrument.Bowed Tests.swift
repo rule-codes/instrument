@@ -42,7 +42,7 @@ extension `Instrument Tests`.Bowed {
         bowing.heard.reserveCapacity(steps)
         let clock = ContinuousClock()
         let start = clock.now
-        (0..<steps).forEach { step in
+        for step in (0..<steps) {
             let time = Double(step) * interval
             let rising = min(time / 0.05, 1)
             sounding.strings[course].bow = .init(
@@ -237,7 +237,7 @@ extension `Instrument Tests`.Bowed {
         let force = pressure * most(instrument.impedance(of: Cardinal(UInt(string))), speed: speed, beta: beta)
         let point = Int((bowAt / one.strings[0].spacing.underlying).rounded())
         var trace: [Double] = []
-        (0..<Int(to / interval)).forEach { step in
+        for step in (0..<Int(to / interval)) {
             let now = Double(step) * interval
             if semitones > 0 {
                 let down = min(now / 0.03, 1)
@@ -275,7 +275,7 @@ extension `Instrument Tests`.Bowed {
     /// 104 bowed notes: run optimized only.
     @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
     func `Every string open and stopped up to an octave, bowed, sounds within ten cents`(which: String, string: Int) {
-        (0...12).forEach { semitones in
+        for semitones in (0...12) {
             let wanted: Double
             let heard: Double?
             if which == "violin" {
@@ -289,7 +289,7 @@ extension `Instrument Tests`.Bowed {
             }
             guard let heard else {
                 Issue.record("\(which) \(string) +\(semitones): no pitch")
-                return
+                continue
             }
             let cents = 1_200 * log2(heard / wanted)
             print("TUNED \(which) \(string) +\(semitones): \(Self.fixed(cents, 1)) cents")
@@ -300,7 +300,7 @@ extension `Instrument Tests`.Bowed {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TUNE"] != nil), arguments: ["violin", "cello"], 0..<4)
     func `Tune survey`(which: String, string: Int) {
         var line = "TUNE \(which) \(string):"
-        (0...12).forEach { semitones in
+        for semitones in (0...12) {
             let wanted: Double
             let heard: Double?
             if which == "violin" {

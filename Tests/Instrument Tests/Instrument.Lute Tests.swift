@@ -45,7 +45,7 @@ extension `Instrument Tests`.Lute {
         }
         var last = 0.0
         var crossings: [Double] = []
-        (0..<Int(0.40 / interval)).forEach { step in
+        for step in (0..<Int(0.40 / interval)) {
             let now = Double(step) * interval
             let down = min(now / 0.03, 1)
             one.strings[0].fingers[0].centre.up = `Instrument Tests`.metres(0.008 + (pressed - 0.008) * down)

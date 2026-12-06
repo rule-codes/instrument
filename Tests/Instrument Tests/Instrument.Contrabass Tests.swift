@@ -47,7 +47,7 @@ extension `Instrument Tests`.Contrabass {
         let laid = bass.laid(at: place, on: 1).underlying
         one.strings[0].fingers = [bass.fingertip(at: place, centre: .init(up: 0.008))]
         let point = Int((place / one.strings[0].spacing).underlying.rounded())
-        (0..<Int(0.4 / Self.interval)).forEach { step in
+        for step in (0..<Int(0.4 / Self.interval)) {
             let along = min(Double(step) * Self.interval / 0.3, 1)
             one.strings[0].fingers[0].centre.up = `Instrument Tests`.metres(0.008 + (laid - 0.008) * along)
             one.advance()
@@ -95,7 +95,7 @@ extension `Instrument Tests`.Contrabass {
         let air = 1.204 * 343.2
         var released: Double?
         var sent = 0.0
-        (0..<Int(2.1 / Self.interval)).forEach { step in
+        for step in (0..<Int(2.1 / Self.interval)) {
             let now = Double(step) * Self.interval
             if now > 0.04, now < 0.08 {
                 one.strings[0].fingers[0].speed.across = 0.3
@@ -105,7 +105,7 @@ extension `Instrument Tests`.Contrabass {
                 one.strings[0].fingers[0].centre.up = 0.05
             }
             one.advance()
-            guard now >= 0.1 else { return }
+            guard now >= 0.1 else { continue }
             if released == nil { released = one.energy.underlying }
             let square = one.heard.map { $0 * $0 }.reduce(0, +) / Double(one.heard.count)
             sent += 4 * Double.pi * square / air * Self.interval
@@ -134,7 +134,7 @@ extension `Instrument Tests`.Contrabass {
         let pluck = one.strings[0].fingers.endIndex - 1
         let point = Int((bass.length - 0.20) / one.strings[0].spacing)
         var trace: [Double] = []
-        (0..<Int(0.76 / interval)).forEach { step in
+        for step in (0..<Int(0.76 / interval)) {
             let now = Double(step) * interval
             if semitones > 0 {
                 let down = min(now / 0.03, 1)
