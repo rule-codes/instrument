@@ -15,11 +15,13 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
         .package(url: "https://github.com/rule-codes/pitch", branch: "main"),
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
+        .package(url: "https://github.com/rule-codes/pair", branch: "main"),
     ],
     targets: [
         .target(
             name: "Instrument",
             dependencies: [
+                .product(name: "Pair", package: "pair"),
                 .product(name: "Acoustics", package: "acoustics"),
                 .product(name: "Acoustics Cavity", package: "acoustics"),
                 .product(name: "Acoustics Membrane", package: "acoustics"),
