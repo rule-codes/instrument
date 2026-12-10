@@ -1,9 +1,8 @@
 internal import Numeric
-internal import Random
+internal import Standard_Library_Extensions
 
 extension Instrument {
-    public struct Kettledrum: Hashable, Sendable {
-        /// The pitch the drum is tuned to: its (1,1) mode.
+    @frozen public struct Kettledrum: Hashable, Sendable {
         public let principal: Frequency.Value<Double>
         public let head: Acoustics.Membrane
 
@@ -41,8 +40,6 @@ extension Instrument.Kettledrum {
         (1, 2, 2.00), (4, 1, 2.44), (2, 2, 2.86), (0, 3, 2.71), (5, 1, 2.91),
     ]
 
-    /// A head of 12 g on a felt that pushes as 1.5 × 10¹⁵ N/m⁵ × δ⁵, given at δ₀ = 2⁻¹⁰ m, where it pushes
-    /// 1.5 × 10¹⁵ × 2⁻⁵⁰ N, about 1.33 N.
     public static var felt: Acoustics.Striker {
         Acoustics.Striker(
             mass: Mass.kilograms(0.012),
@@ -50,7 +47,6 @@ extension Instrument.Kettledrum {
         )
     }
 
-    /// How much tighter the head is held the further it moves.
     public var stiffening: Stiffness.Cubic.Value<Double> {
         let radius = head.radius.underlying
         return Stiffness.Cubic.amount(
@@ -144,12 +140,10 @@ extension Instrument.Kettledrum {
 }
 
 extension Instrument.Kettledrum {
-    /// The angle of a direction from straight above the head, the head lying in the plane z = 0.
     static func tilt(of direction: Vector<3, Double>) -> Angle.Radian.Value<Double> {
         Angle.Radian.amount(Double.acos(Swift.min(Swift.max(direction.z / direction.length, -1), 1)))
     }
 
-    /// The angle of a direction around the head, from the stroke, which lies along x.
     static func around(of direction: Vector<3, Double>) -> Double {
         Double.atan2(direction.y, direction.x)
     }

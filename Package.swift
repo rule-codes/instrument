@@ -14,7 +14,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/mesh", branch: "main"),
         .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
         .package(url: "https://github.com/rule-codes/pitch", branch: "main"),
-        .package(url: "https://github.com/rule-codes/random", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/pair", branch: "main"),
     ],
     targets: [
@@ -35,7 +35,7 @@ let package = Package(
                 .product(name: "Mesh", package: "mesh"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Pitch", package: "pitch"),
-                .product(name: "Random", package: "random"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
