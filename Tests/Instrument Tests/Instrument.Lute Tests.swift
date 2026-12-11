@@ -10,7 +10,6 @@ extension `Instrument Tests` {
 extension `Instrument Tests`.Lute {
     static let interval = 1 / 96_000.0
 
-    /// The default lute's body, computed once for every test here.
     static let resonance: Instrument.Resonance = {
         do throws(Instrument.Error) {
             return try Instrument.Lute().resonance()
@@ -19,10 +18,6 @@ extension `Instrument Tests`.Lute {
         }
     }()
 
-    /// How far, in cents, a string stopped `frets` up sounds from equal temperament when a fingertip plucks it.
-    ///
-    /// The string alone on the body, pulling at its own course's place: the body heard by no one, since only the
-    /// string's shape is read (rule-codes/instrument#1).
     static func cents(string index: Int, frets: Int, on lute: Instrument.Lute = .init()) -> Double {
         let string = lute.strung[index]
         let every = Time.Duration.seconds(interval)
@@ -67,16 +62,11 @@ extension `Instrument Tests`.Lute {
         return 1_200 * log2(1 / (period * interval) / wanted)
     }
 
-    /// Each course's first string, the one that sounds its pitch.
     static let fundamentals: [Int] = {
         let strung = Instrument.Lute().strung
         return strung.indices.filter { index in index == 0 || strung[index].course != strung[index - 1].course }
     }()
 
-    /// rule-codes/acoustics-string#1: a stopped pitch moved a grid step at a time, so a fret could miss by
-    /// half a grid step; now it moves with the fingertip. Each course and fret is a case of its own, so that they run
-    /// side by side (rule-codes/instrument#1). It runs in an optimized build only: each case simulates 38 400 steps,
-    /// which a debug build does not finish in a sweep's 30 minutes on a hosted Mac.
     @Test(.enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"), arguments: fundamentals, 0...7)
     func `Every course sounds in tune open, and within two cents at each of its first seven frets`(
         string index: Int,
@@ -88,8 +78,6 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    /// The 60 dB ring time of a partial at `frequency` on a string: by gut's law, on the string's grid, and on the same
-    /// string's grid with air drag alone, as the lute had before gut's internal loss.
     static func ring(_ string: Acoustics.String, at frequency: Double) -> (law: Double, grid: Double, air: Double) {
         let (tension, density, stiffness) = (
             string.tension.underlying, string.density.underlying, string.stiffness.underlying
@@ -121,11 +109,6 @@ extension `Instrument Tests`.Lute {
         )
     }
 
-    /// rule-codes/acoustics-string#3: with air drag alone the gut's high partials rang so long the lute
-    /// sounded like a sitar. With gut's internal loss (η_E = 0.04, no steady loss) the
-    /// highest string's law rings 3.79 s at its pitch, 1.72 s at 2.5 kHz and 0.80 s at 8 kHz, and on the grid every
-    /// partial from 2.5 kHz up dies sooner than with air alone. The grid's own match to the law is
-    /// rule-codes/acoustics-string#2's.
     @Test func `With gut's internal loss the physical lute's high partials die sooner than with air alone`() {
         let lute = Instrument.Lute(ringing: .physical)
         let strings = lute.strung
@@ -147,9 +130,6 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    /// The lute's body computed from its parts, against Firth's (1977) measured lute (Rossing 2010, §3.10.1, p. 41):
-    /// the air near his 132 Hz, breathing through the rose; a top mode near each of his 304 and 602 Hz; modes up
-    /// to above 5 kHz; and every course on the bridge driving it.
     @Test func `The body has the air near Firth's 132 Hz, a top near his, and every course drives it`() {
         let modes = Self.resonance.modes
         let air = modes.min { abs($0.frequency.underlying - 132) < abs($1.frequency.underlying - 132) }!
@@ -164,8 +144,6 @@ extension `Instrument Tests`.Lute {
         for course in Self.resonance.reach { #expect(course.up.contains { abs($0) > 1e-3 }) }
     }
 
-    /// Each string pulls at its own course's place: the body has two drives a string, and the lowest and highest
-    /// courses' places, at opposite ends of the bridge, move differently.
     @Test func `Every string pulls at its course's place on the bridge`() {
         let lute = Instrument.Lute()
         let whole = lute.sounding(on: Self.resonance, every: Time.Duration.seconds(Self.interval))
@@ -174,8 +152,6 @@ extension `Instrument Tests`.Lute {
         #expect(whole.body.ears == 2)
     }
 
-    /// The lute is its parts, laid in order; a part changed by a modifier is laid changed, and a lute given another
-    /// part has it.
     @Test func `A lute lays its bowl, board, bars, rose, bridge and courses, and modifiers change them`() {
         let lute = Instrument.Lute()
         let laid = lute.assembly
@@ -187,8 +163,6 @@ extension `Instrument Tests`.Lute {
         #expect(Instrument.Lute(bowl: walnut).assembly.bowl?.ribs == Space.Physical.metres(0.0015))
     }
 
-    /// The tuning comes through swift-dependency: bound at A = 415 Hz, every string is as much heavier as its pitch
-    /// must fall, (440 / 415)², to within the stiffness's share.
     @Test func `A tuning bound for the lute lowers every string`() {
         let lute = Instrument.Lute()
         let every = Time.Duration.seconds(Self.interval)

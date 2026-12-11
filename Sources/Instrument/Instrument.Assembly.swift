@@ -1,5 +1,4 @@
 extension Instrument {
-    /// What an instrument's parts lay down: one value per part, the last laid winning, and every bar.
     public struct Assembly: Hashable, Sendable {
         public var bowl: Bowl?
         public var soundboard: Soundboard?

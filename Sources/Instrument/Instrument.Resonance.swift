@@ -1,20 +1,10 @@
 internal import Numeric
 
 extension Instrument {
-    /// A bowl-backed body computed from its parts: the bowl and the soundboard one shell of facets joined at the
-    /// rim and held at the neck block, the bars and the bridge beams of their true section on it, and the air inside
-    /// breathing through the rose (swift-acoustics-shell and swift-acoustics-cavity). Computed once and kept.
-    ///
-    /// Its modes are what the strings drive: each pulls at its own place across the bridge, up out of the board and
-    /// across it, by how far each mode moves that place.
     public struct Resonance: Sendable {
-        /// The body's coupled modes, lowest first.
         public let modes: Acoustics.Cavity.Coupling
-        /// Per course, how far each mode moves its place on the bridge, up out of the board and across it.
         public let reach: [(up: [Double], across: [Double])]
 
-        /// The body of `assembly`, from a mesh of `cells` across, with the `count` lowest modes of its shell and
-        /// of the body, and a wall loss factor of `loss`.
         public init(
             _ assembly: Instrument.Assembly,
             cells: Cardinal,
@@ -141,7 +131,6 @@ extension Instrument {
 }
 
 extension Instrument.Resonance {
-    /// The bars, each cut into twelve pieces of their mean height, reaching a little past the outline's half width.
     static func bars(_ sets: [Instrument.Bars], on bowl: Instrument.Bowl) -> [Acoustics.Shell.Bar] {
         sets.flatMap { bars in
             let material = Acoustics.Plate.Material(bars.wood, cut: .quarter)
@@ -167,7 +156,6 @@ extension Instrument.Resonance {
         }
     }
 
-    /// The bridge, on top of the board.
     static func bar(_ bridge: Instrument.Bridge, on bowl: Instrument.Bowl) -> Acoustics.Shell.Bar {
         let x = bowl.along(bridge.at)
         let half = bridge.length.underlying / 2
@@ -181,8 +169,6 @@ extension Instrument.Resonance {
         )
     }
 
-    /// How far each mode moves the point (x, y) of the board along `direction`: read from the corners of the
-    /// board's face that holds it, by the face's bilinear shape.
     static func reach(
         of modes: Acoustics.Cavity.Coupling,
         at place: (x: Double, y: Double),
@@ -228,13 +214,6 @@ extension Instrument.Resonance {
         return [Double](repeating: 0, count: modes.count)
     }
 
-    /// The body's modes as resonances driven at each course's place on the bridge, two drives a string (up and
-    /// across), its strings `strung` course by course, and heard toward each of `directions` one metre away.
-    ///
-    /// What a mode sends toward a direction is `Acoustics.Cavity.Coupling.radiated(toward:)`: each part of the
-    /// walls and the rose a simple source of its own motion, phased by where it is. At one metre that is
-    /// ρ V(û) ä / 4π, in pascals: the in-phase part goes with the mode's acceleration, the quadrature part with
-    /// its speed.
     public func resonator(
         strung: [Int],
         heard directions: [Vector<3, Double>],

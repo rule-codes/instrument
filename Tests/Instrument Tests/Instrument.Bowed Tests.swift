@@ -10,21 +10,16 @@ extension `Instrument Tests` {
 extension `Instrument Tests`.Bowed {
     static let interval = 1 / 96_000.0
 
-    /// The value with `digits` digits after the point, without grouping, for the printed tables.
     static func fixed(_ value: Double, _ digits: Int) -> String {
         value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
     }
 
-    /// What bowing one open string of a whole instrument gives: the string's sliding speed past the bow at each step,
-    /// what one direction hears, and the seconds of computing it took.
     struct Bowing {
         var rubbing: [Double] = []
         var heard: [Double] = []
         var seconds = 0.0
     }
 
-    /// Bows open string `course` of `instrument` at `beta` from the bridge, `speed` and `force` held after a short
-    /// start, for `lasting` seconds.
     static func bow(
         _ instrument: some Instrument.Bowed,
         course: Int,
@@ -60,7 +55,6 @@ extension `Instrument Tests`.Bowed {
         return bowing
     }
 
-    /// Schelleng's most force for a string of impedance `impedance`.
     static func most(
         _ impedance: Double,
         speed: Double = 0.2,
@@ -70,8 +64,6 @@ extension `Instrument Tests`.Bowed {
         2 * impedance * speed / ((rosin.still - rosin.sliding).underlying * beta)
     }
 
-    /// Over the last `periods` periods of a string sounding `frequency`: the share of them with exactly one slip a
-    /// period after the last, and the share of the time it slips.
     static func helmholtz(_ bowing: Bowing, frequency: Double, periods: Int = 30) -> (regular: Double, share: Double) {
         let period = 1 / frequency / interval
         let tail = Array(bowing.rubbing.suffix(Int(Double(periods) * period)))
@@ -89,9 +81,6 @@ extension `Instrument Tests`.Bowed {
         )
     }
 
-    /// The gaps between slips that count as one period: within a percent (or 3 steps) of the gaps' median, and the
-    /// median within 3% of the open string's period. WHY: a bowed string sounds a little flat, the more so the harder
-    /// it is pressed, so on a long period the slips come a few steps later than the string's own pitch puts them.
     static func steady(_ gaps: [Double], period: Double) -> ClosedRange<Double>? {
         guard !gaps.isEmpty else { return nil }
         let median = gaps.sorted()[gaps.count / 2]
@@ -129,8 +118,6 @@ extension `Instrument Tests`.Bowed {
         }
     }
 
-    /// When the string has settled: the time of the first slip after which the next `run` slips each come a period
-    /// apart, or nil if it never does.
     static func speaks(_ bowing: Bowing, frequency: Double, run: Int = 5) -> Double? {
         let period = 1 / frequency / interval
         var starts: [Int] = []
@@ -147,24 +134,11 @@ extension `Instrument Tests`.Bowed {
         return first.map { Double(starts[$0]) * interval }
     }
 
-    /// The range of Schelleng's most force over which each open string settles into Helmholtz motion on the whole
-    /// instrument, low to high: where it settles both bowed at 0.2 m/s a tenth of its length from the bridge and at
-    /// 0.5 m/s a twelfth, the bowing player's softest and loudest notes (measured at steps of 0.05). Each string's
-    /// `pressure(of:)` is the middle of its range.
-    ///
-    /// Bowed slower and farther from the bridge, at 0.1 m/s an eighth from it, the strings settle only here and there,
-    /// and the cello's A not at all, slipping two or three times a period; so the player bows no softer than 0.2 m/s.
     static let windows: [String: [ClosedRange<Double>]] = [
         "violin": [0.25...0.45, 0.20...0.65, 0.20...0.70, 0.20...0.50],
         "cello": [0.45...0.50, 0.25...0.60, 0.35...0.65, 0.40...0.65],
     ]
 
-    /// Every open string of the whole instrument settles into Helmholtz motion, one slip a period for about the share
-    /// of the string the bow is from the bridge (up to twice it at the light end of a range, where the corner is
-    /// rounder), at both ends and the middle of its range, bowed as the bowing player
-    /// bows its softest notes (0.2 m/s, a tenth from the bridge) and its loudest (0.5 m/s, a twelfth). Each string
-    /// twists under the bow, and the violin's E loses as steel. The cello's lower strings
-    /// take up to 0.7 s to settle, so it is bowed for 2 s.
     @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
     func `Bowed open strings settle into Helmholtz motion across their range on the whole instrument`(
         which: String,
@@ -210,10 +184,6 @@ extension `Instrument Tests`.Bowed {
         }
     }
 
-    /// The pitch `string` of `instrument` sounds, stopped `semitones` up (open at zero) by a fingertip pressed down in
-    /// 30 ms and bowed as the bowing player bows a middling note: 0.35 m/s, 0.092 of the sounding length from the
-    /// bridge, at the string's own share of Schelleng's most force, the bow landing at 50 ms and drawn from 65 ms. The pitch is read from the string's
-    /// motion across under the bow, from `from` to `to` seconds, near `wanted`.
     static func bowed(
         _ instrument: some Instrument.Bowed,
         string: Int,
@@ -264,15 +234,6 @@ extension `Instrument Tests`.Bowed {
         return signal.fundamental(near: wanted, within: 0.03)
     }
 
-    /// Every string, bowed open and stopped one to twelve semitones up, as the bowing player bows a middling note,
-    /// sounds within ten cents stopped and seven open (Linux x86_64, measured after the fit).
-    ///
-    /// The fingertip's shortening is fitted per string (`Violin.shortening`, `Cello.shortening`) so its worst stopped
-    /// note strays least. It stands for the flesh's give and, here, for the bow too: a bowed string sounds flat, the
-    /// more so the harder the bow presses (Schelleng's flattening), so on the cello the tip sits a little nearer the
-    /// bridge than the plain length. An open string has no tip to fit, and sounds up to six cents flat.
-    ///
-    /// 104 bowed notes: run optimized only.
     @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
     func `Every string open and stopped up to an octave, bowed, sounds within ten cents`(which: String, string: Int) {
         for semitones in (0...12) {

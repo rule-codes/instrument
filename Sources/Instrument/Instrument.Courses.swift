@@ -1,8 +1,6 @@
 extension Instrument {
-    /// The courses, low to high: each a pitch and the strings that sound it, every string at one pull.
     public struct Courses: Hashable, Sendable {
         public var courses: [Course]
-        /// The pull on every string.
         public var tension: Force.Value<Double>
 
         public init(_ courses: [Course], tension: Force.Value<Double>) {
@@ -14,7 +12,6 @@ extension Instrument {
 
 extension Instrument.Courses {
 
-    /// Every string at `tension`.
     public func tension(_ tension: Force.Value<Double>) -> Self {
         var courses = self
         courses.tension = tension

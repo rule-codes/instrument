@@ -19,7 +19,6 @@ extension `Instrument Tests` {
         }
     }
 
-    /// Whether this build is optimized: the simulations of whole instruments run in an optimized build only.
     #if DEBUG
         static let optimized = false
     #else
@@ -28,7 +27,6 @@ extension `Instrument Tests` {
 
     static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
-    /// Straight above the head, and tilted 0.9 rad from it at 0 and at 1.6 rad around from the stroke.
     fileprivate static let ears: [Vector<3, Double>] = [
         Vector(x: 0, y: 0, z: 1),
         Vector(x: sin(0.9), y: 0, z: cos(0.9)),
@@ -124,7 +122,6 @@ extension `Instrument Tests`.Kettledrum {
 extension `Instrument Tests` {
     @Suite struct `Cited losses` {
         @Test func `A fingertip grips a string as skin does in Chadefaux et al. (2013, Table II)`() {
-            // The harpist's eight coefficients, P1 to P8.
             let measured = [0.99, 0.99, 0.97, 0.91, 0.87, 0.99, 0.97, 0.98]
             let mean = measured.reduce(0, +) / Double(measured.count)
             #expect(abs(Instrument.Loss.skin.underlying - mean) < 0.005)

@@ -56,17 +56,6 @@ extension `Instrument Tests`.Contrabass {
         #expect(abs(one.strings[0].shape[point].up.underlying - board) < 0.0001)
     }
 
-    /// Every note the bench's `tune` played: each string open and stopped one to twelve semitones up by a fingertip
-    /// pressed down in 30 ms, plucked by a fingertip drawn across at 0.3 m/s from 40 to 80 ms, 0.20 m from the
-    /// bridge. The pitch is read from the string's across motion at the plucking point, from 140 ms over 0.62 s.
-    ///
-    /// The stopped pitch moves with the fingertip (rule-codes/acoustics-string#1): within a grid spacing
-    /// it rises at 0.92–1.13 times its due on these strings, well under a cent. What is left is not the grid's. The
-    /// skin's sideways grip on the string lets the stop's end move a little with the place along the neck, and the
-    /// body's resonances near 56 and 154 Hz pull the notes beside them; fitted per string, the worst note is 3.35
-    /// cents off. The open strings sound a cent or so sharp, pulled by the body.
-    ///
-    /// Fifty-two plucks: run optimized only (70 s on four cores).
     @Test(.enabled(if: optimized), arguments: 0..<4, 0...12)
     func `Every string open and stopped up to an octave sounds within three and a half cents`(
         string: Int,
@@ -77,12 +66,6 @@ extension `Instrument Tests`.Contrabass {
         #expect(abs(1_200 * log2(heard / wanted)) < 3.5)
     }
 
-    /// An open string plucked as `tune` plucks it sends out, from its release to two seconds on, less sound than the
-    /// energy the string and body lose meanwhile: the sound at a metre, taken equal all round from the mean square of
-    /// the two directions, as 4π p² / ρc. Over four seconds on this body, heard through areas, the four strings send
-    /// out 4 to 49 % of it (the G string most); heard through the earlier gains they sent out 120 to 1500 times it.
-    ///
-    /// Four plucks of two seconds: run optimized only.
     @Test(.enabled(if: optimized), arguments: 0..<4)
     func `A plucked open string sends out less sound than the energy it loses`(string: Int) {
         let bass = Instrument.Contrabass()
@@ -115,11 +98,8 @@ extension `Instrument Tests`.Contrabass {
         #expect(sent < lost, "sent \(sent) J of \(lost) J lost")
     }
 
-    /// The open strings' pitches, low to high, in hertz.
     static let open = [41.2034, 55.0, 73.4162, 97.9989]
 
-    /// The pitch a string sounds, stopped `semitones` up (open at zero) and plucked by a fingertip, read near
-    /// `wanted`.
     static func sounding(string: Int, semitones: Int, near wanted: Double) -> Double? {
         let bass = Instrument.Contrabass()
         var generator = `Instrument Tests`.Seeded(state: 7)
