@@ -26,18 +26,16 @@ extension Instrument {
 }
 
 extension Instrument.Bowl {
-    public static var gamut: Self {
-        Self(
-            outline: [
-                Point(x: -0.18, y: 0), Point(x: -0.15, y: -0.11), Point(x: -0.06, y: -0.1575),
-                Point(x: 0.05, y: -0.145), Point(x: 0.15, y: -0.095), Point(x: 0.225, y: -0.04),
-                Point(x: 0.252, y: 0), Point(x: 0.225, y: 0.04), Point(x: 0.15, y: 0.095), Point(x: 0.05, y: 0.145),
-                Point(x: -0.06, y: 0.1575), Point(x: -0.15, y: 0.11),
-            ],
-            centre: Point(x: -0.02, y: 0),
-            depth: Space.Physical.metres(0.153)
-        )
-    }
+    public static let gamut = Self(
+        outline: [
+            Point(x: -0.18, y: 0), Point(x: -0.15, y: -0.11), Point(x: -0.06, y: -0.1575),
+            Point(x: 0.05, y: -0.145), Point(x: 0.15, y: -0.095), Point(x: 0.225, y: -0.04),
+            Point(x: 0.252, y: 0), Point(x: 0.225, y: 0.04), Point(x: 0.15, y: 0.095), Point(x: 0.05, y: 0.145),
+            Point(x: -0.06, y: 0.1575), Point(x: -0.15, y: 0.11),
+        ],
+        centre: Point(x: -0.02, y: 0),
+        depth: Space.Physical.metres(0.153)
+    )
 
     public func ribs(_ thick: Space::Space.Length<Space.Physical, Double>, of wood: Instrument.Wood) -> Self {
         var bowl = self

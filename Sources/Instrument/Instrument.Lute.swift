@@ -190,28 +190,29 @@ extension Instrument.Lute: Instrument.Part {
 }
 
 extension Instrument.Lute {
-    public static var inG: Instrument.Courses {
-        Instrument.Courses(
-            [
-                .init(Pitch(.g, octave: 2), strings: [.init(), .init(above: 12, cents: 4.6)]),
-                .init(Pitch(.c, octave: 3), strings: [.init(), .init(above: 12, cents: -3.8)]),
-                .init(Pitch(.f, octave: 3), strings: [.init(), .init(above: 12, cents: 3.3)]),
-                .init(Pitch(.a, octave: 3), strings: [.init(), .init(cents: -4.3)]),
-                .init(Pitch(.d, octave: 4), strings: [.init(), .init(cents: 4.0)]),
-                .init(Pitch(.g, octave: 4)),
-            ],
-            tension: Force.newtons(29)
-        )
-    }
+    public static let inG = Instrument.Courses(
+        [
+            .init(Pitch(.g, octave: 2), strings: [.init(), .init(above: 12, cents: 4.6)]),
+            .init(Pitch(.c, octave: 3), strings: [.init(), .init(above: 12, cents: -3.8)]),
+            .init(Pitch(.f, octave: 3), strings: [.init(), .init(above: 12, cents: 3.3)]),
+            .init(Pitch(.a, octave: 3), strings: [.init(), .init(cents: -4.3)]),
+            .init(Pitch(.d, octave: 4), strings: [.init(), .init(cents: 4.0)]),
+            .init(Pitch(.g, octave: 4)),
+        ],
+        tension: Force.newtons(29)
+    )
 
     public var courses: [Pitch] { strings.courses.map(\.pitch) }
 
     public var strung: [(course: Int, pitch: Pitch, cents: Double)] {
-        strings.courses.indices.flatMap { course in
-            strings.courses[course].strings.map {
-                (course: course, pitch: strings.courses[course].pitch.transposed(by: $0.above), cents: $0.cents)
+        var strung: [(course: Int, pitch: Pitch, cents: Double)] = []
+        strung.reserveCapacity(strings.courses.reduce(0) { $0 + $1.strings.count })
+        for (course, entry) in strings.courses.enumerated() {
+            for string in entry.strings {
+                strung.append((course: course, pitch: entry.pitch.transposed(by: string.above), cents: string.cents))
             }
         }
+        return strung
     }
 
     static let gut = (density: 1_320.0, stiffness: 6e9)
