@@ -220,7 +220,7 @@ extension Instrument.Resonance {
         every interval: Time.Duration.Value<Double>
     ) -> Acoustics.Resonator {
         let density = Instrument.air.density.underlying
-        let sent = directions.map { modes.radiated(toward: $0) }
+        let sent = modes.radiated(toward: directions)
         let resonances = modes.indices.map { index -> Acoustics.Resonator.Mode in
             let mode = modes[index]
             return Acoustics.Resonator.Mode(
