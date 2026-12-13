@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [.library(name: "Instrument", targets: ["Instrument"])],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Contact", "Galerkin"]),
+        .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Cavity", "Plate", "Resonator", "Shell", "String"]),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),

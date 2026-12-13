@@ -241,21 +241,3 @@ extension Instrument.Resonance {
         return Acoustics.Resonator(resonances.filter { $0.mass.underlying > 0 }, every: interval)
     }
 }
-
-extension Instrument.Resonance {
-
-    @available(
-        *,
-        deprecated,
-        message: "rewrite: Resonance.init($0, cells: Cardinal(UInt($1)), count: Cardinal(UInt($2)), loss: $3)"
-    )
-    @_disfavoredOverload
-    public init(
-        _ assembly: Instrument.Assembly,
-        cells: some BinaryInteger,
-        count: some BinaryInteger,
-        loss: Double
-    ) throws(Instrument.Error) {
-        try self.init(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss)
-    }
-}
