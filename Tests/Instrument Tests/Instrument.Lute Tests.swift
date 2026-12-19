@@ -1,4 +1,5 @@
 import Dependency
+import File_Cache
 import Foundation
 import Instrument
 import Testing
@@ -12,7 +13,7 @@ extension `Instrument Tests`.Lute {
 
     static let resonance: Instrument.Resonance = {
         do throws(Instrument.Error) {
-            return try Instrument.Lute().resonance()
+            return try Instrument.Lute().resonance(in: nil)
         } catch {
             fatalError("the default lute's body: \(error)")
         }
@@ -23,7 +24,7 @@ extension `Instrument Tests`.Lute {
         let every = Time.Duration.seconds(interval)
         var one = Acoustics.String.Bridge(
             strings: [lute.string(Cardinal(UInt(index)), every: every)],
-            body: resonance.resonator(strung: [string.course], heard: [], every: every)
+            body: try! resonance.resonator(strung: [string.course], heard: [], every: every)
         )
         let place = frets > 0 ? lute.place(raising: Double(frets), on: Cardinal(UInt(string.course))) : 0.1
         let pressed = frets > 0 ? Instrument.Lute.pressed(at: place).underlying : 0.05
@@ -146,7 +147,7 @@ extension `Instrument Tests`.Lute {
 
     @Test func `Every string pulls at its course's place on the bridge`() {
         let lute = Instrument.Lute()
-        let whole = lute.sounding(on: Self.resonance, every: Time.Duration.seconds(Self.interval))
+        let whole = try! lute.sounding(on: Self.resonance, every: Time.Duration.seconds(Self.interval))
         #expect(whole.body.ports == 2 * lute.strung.count)
         #expect(Self.resonance.reach[0].up != Self.resonance.reach[5].up)
         #expect(whole.body.ears == 2)
@@ -175,5 +176,29 @@ extension `Instrument Tests`.Lute {
         }
         let ratio = baroque.density.underlying / concert.density.underlying
         #expect(abs(ratio / ((440.0 / 415) * (440.0 / 415)) - 1) < 0.01, "\(ratio)")
+    }
+}
+
+extension `Instrument Tests`.Lute {
+    @Test func `A body is computed once for the same inputs and again when an input changes`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let lute = Instrument.Lute()
+        let first = try lute.resonance(in: cache)
+        let second = try lute.resonance(in: cache)
+        #expect(first.computed)
+        #expect(!second.computed)
+        #expect(second.modes == first.modes)
+        #expect(second.reach.map { $0.up } == first.reach.map { $0.up } && second.reach.map { $0.across } == first.reach.map { $0.across })
+        let heard = Instrument.Lute.listener
+        let sent = try first.radiated(toward: heard)
+        let again = try second.radiated(toward: heard)
+        #expect(sent.map { $0.map { $0.real } } == again.map { $0.map { $0.real } })
+        #expect(sent.map { $0.map { $0.imaginary } } == again.map { $0.map { $0.imaginary } })
+        let changed = try Instrument.Lute(soundboard: Instrument.Soundboard().thickness(Space.Physical.metres(0.002)))
+            .resonance(in: cache)
+        #expect(changed.computed)
+        #expect(changed.modes != first.modes)
     }
 }

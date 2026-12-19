@@ -1,16 +1,67 @@
+internal import Byte
+internal import FIPS_180_4
+public import File_Cache
 internal import Numeric
 
 extension Instrument {
     public struct Resonance: Sendable {
-        public let modes: Acoustics.Cavity.Coupling
+        public struct Mode: Hashable, Sendable {
+            public let frequency: Frequency.Value<Double>
+            public let mass: Mass.Value<Double>
+            public let loss: Double
+            public let openings: [Double]
+        }
+
+        public let modes: [Mode]
         public let reach: [(up: [Double], across: [Double])]
+        public let computed: Bool
+
+        let assembly: Instrument.Assembly
+        let cells: Cardinal
+        let count: Cardinal
+        let loss: Double
+        let cache: File.Cache?
+        let key: [Byte]
+        let coupling: Acoustics.Cavity.Coupling?
 
         public init(
             _ assembly: Instrument.Assembly,
             cells: Cardinal,
             count: Cardinal,
-            loss: Double
+            loss: Double,
+            cache: File.Cache? = Self.cache
         ) throws(Instrument.Error) {
+            self.assembly = assembly
+            self.cells = cells
+            self.count = count
+            self.loss = loss
+            self.cache = cache
+            var description: Swift.String = ""
+            dump((assembly, cells, count, loss), to: &description)
+            self.key = [Byte](utf8: "instrument.resonance.\(Self.format)\n\(description)")
+            if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes) {
+                self.modes = kept.modes
+                self.reach = kept.reach
+                self.computed = false
+                self.coupling = nil
+                return
+            }
+            let made = try Self.compute(assembly, cells: cells, count: count, loss: loss)
+            self.coupling = made.coupling
+            self.modes = made.coupling.map {
+                Mode(frequency: $0.frequency, mass: $0.mass, loss: $0.loss, openings: $0.openings)
+            }
+            self.reach = made.reach
+            self.computed = true
+            if let cache { try? cache.keep(Self.encode(modes, reach), for: Self.entry(key, "modes")) }
+        }
+
+        static func compute(
+            _ assembly: Instrument.Assembly,
+            cells: Cardinal,
+            count: Cardinal,
+            loss: Double
+        ) throws(Instrument.Error) -> (coupling: Acoustics.Cavity.Coupling, reach: [(up: [Double], across: [Double])]) {
             guard
                 let bowl = assembly.bowl,
                 let board = assembly.soundboard,
@@ -99,9 +150,10 @@ extension Instrument {
                     )
                 }
             )
+            let coupling: Acoustics.Cavity.Coupling
             do throws(Acoustics.Cavity.Error) {
                 let enclosed = try Acoustics.Cavity.Modes(cavity, count: 12, air: air)
-                self.modes = try Acoustics.Cavity.Coupling(
+                coupling = try Acoustics.Cavity.Coupling(
                     enclosed,
                     walls: [wall],
                     openings: [
@@ -118,14 +170,15 @@ extension Instrument {
             }
             let x = bowl.along(bridge.at)
             let count = courses.courses.count
-            let modes = self.modes
-            self.reach = (0..<count).map { index in
+            let modes = coupling
+            let reach = (0..<count).map { index in
                 let y = bridge.place(of: index, among: count)
                 return (
                     Self.reach(of: modes, at: (x, y), on: top, points: points, along: Vector(x: 0, y: 0, z: 1)),
                     Self.reach(of: modes, at: (x, y), on: top, points: points, along: Vector(x: 0, y: 1, z: 0))
                 )
             }
+            return (coupling, reach)
         }
     }
 }
@@ -218,9 +271,9 @@ extension Instrument.Resonance {
         strung: [Int],
         heard directions: [Vector<3, Double>],
         every interval: Time.Duration.Value<Double>
-    ) -> Acoustics.Resonator {
+    ) throws(Instrument.Error) -> Acoustics.Resonator {
         let density = Instrument.air.density.underlying
-        let sent = modes.radiated(toward: directions)
+        let sent = try radiated(toward: directions)
         let resonances = modes.indices.map { index -> Acoustics.Resonator.Mode in
             let mode = modes[index]
             return Acoustics.Resonator.Mode(
@@ -230,14 +283,109 @@ extension Instrument.Resonance {
                 reach: 0,
                 driven: strung.flatMap { course in [reach[course].up[index], reach[course].across[index]] },
                 heard: sent.map { toward in
-                    let volume = toward[index].underlying
+                    let volume = toward[index]
                     return .init(
-                        moving: density * volume.real.value / (4 * Double.pi),
-                        turning: -density * volume.imaginary.value / (4 * Double.pi)
+                        moving: density * volume.real / (4 * Double.pi),
+                        turning: -density * volume.imaginary / (4 * Double.pi)
                     )
                 }
             )
         }
         return Acoustics.Resonator(resonances.filter { $0.mass.underlying > 0 }, every: interval)
+    }
+}
+
+extension Instrument.Resonance {
+    static let format = 1
+
+    public static var cache: File.Cache? {
+        File.Cache.directory("rule.codes/instrument").map { File.Cache($0) }
+    }
+
+    static func entry(_ key: [Byte], _ part: Swift.String) -> File.Cache.Key {
+        File.Cache.Key(digest: NIST.FIPS.`180`.`4`.SHA256.digest(key + [Byte](utf8: part)))
+    }
+
+    static func bits(_ values: [Double], into bytes: inout [Byte]) {
+        for var word in [UInt64(values.count)] + values.map(\.bitPattern) {
+            for _ in 0..<8 {
+                bytes.append(Byte(bitPattern: UInt8(truncatingIfNeeded: word)))
+                word >>= 8
+            }
+        }
+    }
+
+    static func encode(_ modes: [Mode], _ reach: [(up: [Double], across: [Double])]) -> [Byte] {
+        var bytes: [Byte] = []
+        bits([Double(modes.count), Double(reach.count)], into: &bytes)
+        for mode in modes {
+            bits([mode.frequency.underlying, mode.mass.underlying, mode.loss], into: &bytes)
+            bits(mode.openings, into: &bytes)
+        }
+        for course in reach {
+            bits(course.up, into: &bytes)
+            bits(course.across, into: &bytes)
+        }
+        return bytes
+    }
+
+    static func decode(_ bytes: [Byte]) -> (modes: [Mode], reach: [(up: [Double], across: [Double])])? {
+        var reader = Reader(bytes: bytes)
+        guard let heads = reader.doubles(), heads.count == 2 else { return nil }
+        let (modes, courses) = (Int(heads[0]), Int(heads[1]))
+        var kept: [Mode] = []
+        for _ in 0..<modes {
+            guard let numbers = reader.doubles(), numbers.count == 3, let openings = reader.doubles() else { return nil }
+            kept.append(
+                Mode(
+                    frequency: Frequency.hertz(numbers[0]),
+                    mass: Mass.kilograms(numbers[1]),
+                    loss: numbers[2],
+                    openings: openings
+                )
+            )
+        }
+        var reach: [(up: [Double], across: [Double])] = []
+        for _ in 0..<courses {
+            guard let up = reader.doubles(), let across = reader.doubles() else { return nil }
+            reach.append((up, across))
+        }
+        guard reader.offset == bytes.count else { return nil }
+        return (kept, reach)
+    }
+
+    public func radiated(toward directions: [Vector<3, Double>]) throws(Instrument.Error) -> [[(real: Double, imaginary: Double)]] {
+        let part: Swift.String = "radiation" + directions.map { "\($0.x.bitPattern),\($0.y.bitPattern),\($0.z.bitPattern)" }.joined(separator: ";")
+        let slot = Self.entry(key, part)
+        if let cache, let bytes = cache.bytes(for: slot) {
+            var reader = Reader(bytes: bytes)
+            var kept: [[(real: Double, imaginary: Double)]] = []
+            var whole = reader.doubles().map { $0.count == directions.count * modes.count * 2 ? $0 : nil } ?? nil
+            if let numbers = whole {
+                for toward in 0..<directions.count {
+                    kept.append(
+                        (0..<modes.count).map { mode in
+                            let at = 2 * (toward * modes.count + mode)
+                            return (numbers[at], numbers[at + 1])
+                        }
+                    )
+                }
+                return kept
+            }
+            whole = nil
+        }
+        let made: Acoustics.Cavity.Coupling
+        if let coupling {
+            made = coupling
+        } else {
+            made = try Self.compute(assembly, cells: cells, count: count, loss: loss).coupling
+        }
+        let sent = made.radiated(toward: directions).map { $0.map { (real: $0.underlying.real.value, imaginary: $0.underlying.imaginary.value) } }
+        if let cache {
+            var bytes: [Byte] = []
+            Self.bits(sent.flatMap { $0.flatMap { [$0.real, $0.imaginary] } }, into: &bytes)
+            try? cache.keep(bytes, for: slot)
+        }
+        return sent
     }
 }

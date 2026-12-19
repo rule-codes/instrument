@@ -24,7 +24,7 @@
         func `Instrument.Lute.resonance() solves the body's modes`() {
             Self.record("Instrument.Lute.resonance()", expected: 6_080_000) {
                 do throws(Instrument.Error) {
-                    Benchmark.consume(try Instrument.Lute().resonance())
+                    Benchmark.consume(try Instrument.Lute().resonance(in: nil))
                 } catch {}
             }
         }

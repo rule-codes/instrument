@@ -1,3 +1,4 @@
+public import File_Cache
 internal import Numeric
 
 extension Instrument {
@@ -350,19 +351,19 @@ extension Instrument.Lute {
         [Vector(x: -0.5, y: 0, z: 0.75.squareRoot()), Vector(x: 0.5, y: 0, z: 0.75.squareRoot())]
     }
 
-    public func resonance() throws(Instrument.Error) -> Instrument.Resonance {
-        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss)
+    public func resonance(in cache: File.Cache? = Instrument.Resonance.cache) throws(Instrument.Error) -> Instrument.Resonance {
+        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss, cache: cache)
     }
 
     public func sounding(
         on resonance: Instrument.Resonance,
         heard directions: [Vector<3, Double>] = Self.listener,
         every interval: Time.Duration.Value<Double>
-    ) -> Acoustics.String.Bridge {
+    ) throws(Instrument.Error) -> Acoustics.String.Bridge {
         let strung = strung
         return Acoustics.String.Bridge(
             strings: strung.indices.map { string(Cardinal(UInt($0)), every: interval) },
-            body: resonance.resonator(strung: strung.map(\.course), heard: directions, every: interval)
+            body: try resonance.resonator(strung: strung.map(\.course), heard: directions, every: interval)
         )
     }
 
@@ -370,6 +371,6 @@ extension Instrument.Lute {
         heard directions: [Vector<3, Double>] = Self.listener,
         every interval: Time.Duration.Value<Double>
     ) throws(Instrument.Error) -> Acoustics.String.Bridge {
-        sounding(on: try resonance(), heard: directions, every: interval)
+        try sounding(on: try resonance(), heard: directions, every: interval)
     }
 }
