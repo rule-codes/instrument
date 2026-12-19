@@ -16,6 +16,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/pitch", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/pair", branch: "main"),
+        .package(url: "https://github.com/rule-codes/rational", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-cache", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180-4", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
@@ -49,6 +50,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Instrument"),
                 .product(name: "Dependency", package: "dependency"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Rational", package: "rational"),
                 .product(name: "Signal", package: "signal"),
             ]
         ),

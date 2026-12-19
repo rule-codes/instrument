@@ -225,13 +225,7 @@ extension `Instrument Tests`.Bowed {
             one.advance()
             if now >= from { trace.append(one.strings[0].shape[point].across.underlying) }
         }
-        let signal: Signal<Double>
-        do {
-            signal = try Signal(rate: Rate(Integer(96_000)), channels: [trace])
-        } catch {
-            return nil
-        }
-        return signal.fundamental(near: wanted, within: 0.03)
+        return `Instrument Tests`.cents(of: trace, near: wanted)
     }
 
     @Test(.enabled(if: `Instrument Tests`.optimized), arguments: ["violin", "cello"], 0..<4)
@@ -252,7 +246,7 @@ extension `Instrument Tests`.Bowed {
                 Issue.record("\(which) \(string) +\(semitones): no pitch")
                 continue
             }
-            let cents = 1_200 * log2(heard / wanted)
+            let cents = heard
             print("TUNED \(which) \(string) +\(semitones): \(Self.fixed(cents, 1)) cents")
             #expect(abs(cents) < (semitones == 0 ? 7 : 10), "\(which) \(string) +\(semitones): \(cents) cents")
         }
@@ -273,7 +267,7 @@ extension `Instrument Tests`.Bowed {
                 wanted = Instrument.Cello.open[string].frequency(in: .standard).underlying * pow(2, Double(semitones) / 12)
                 heard = Self.bowed(cello, string: string, semitones: semitones, near: wanted, from: 1.2, to: 1.8)
             }
-            line += heard.map { " " + Self.fixed(1_200 * log2($0 / wanted), 1) } ?? " nil"
+            line += heard.map { " " + Self.fixed($0, 1) } ?? " nil"
         }
         print(line)
     }

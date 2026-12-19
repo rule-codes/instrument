@@ -1,5 +1,8 @@
 import Foundation
 import Instrument
+import Numeric
+import Rational
+import Signal
 import Testing
 
 enum `Instrument Tests` {}
@@ -24,6 +27,19 @@ extension `Instrument Tests` {
     #else
         static let optimized = true
     #endif
+
+    static func cents(of trace: [Double], near wanted: Double) -> Double? {
+        do {
+            let signal = try Signal(rate: Rate(Integer(96_000)), channels: [trace])
+            let seconds = Double(trace.count) / 96_000
+            let hop = try Rational(numerator: Integer(5), denominator: 1000)
+            let end = try Rational(numerator: Integer(Int(seconds * 1000)), denominator: 1000)
+            let track = try signal.intonation(of: wanted, from: Rational(Integer(0)), to: end, every: hop)
+            return track.median
+        } catch {
+            return nil
+        }
+    }
 
     static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
