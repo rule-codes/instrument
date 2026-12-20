@@ -53,7 +53,11 @@ extension Instrument {
             }
             self.reach = made.reach
             self.computed = true
-            if let cache { try? cache.keep(Self.encode(modes, reach), for: Self.entry(key, "modes")) }
+            if let cache {
+                do {
+                    try cache.keep(Self.encode(modes, reach), for: Self.entry(key, "modes"))
+                } catch {}
+            }
         }
 
         static func compute(
@@ -384,7 +388,9 @@ extension Instrument.Resonance {
         if let cache {
             var bytes: [Byte] = []
             Self.bits(sent.flatMap { $0.flatMap { [$0.real, $0.imaginary] } }, into: &bytes)
-            try? cache.keep(bytes, for: slot)
+            do {
+                try cache.keep(bytes, for: slot)
+            } catch {}
         }
         return sent
     }
