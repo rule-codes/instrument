@@ -1,6 +1,6 @@
 internal import Byte
-internal import FIPS_180_4
 import File_Cache
+internal import NIST_FIPS_180_4
 internal import Numeric
 
 extension Instrument.Resonance {

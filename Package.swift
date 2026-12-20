@@ -27,7 +27,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Pair", package: "pair"),
                 .product(name: "File Cache", package: "file-cache"),
-                .product(name: "FIPS 180-4", package: "nist-fips-180-4"),
+                .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Acoustics", package: "acoustics"),
                 .product(name: "Acoustics Cavity", package: "acoustics"),
