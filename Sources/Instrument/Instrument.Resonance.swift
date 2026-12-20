@@ -374,12 +374,12 @@ extension Instrument.Resonance {
             }
             whole = nil
         }
-        let made: Acoustics.Cavity.Coupling
-        if let coupling {
-            made = coupling
-        } else {
-            made = try Self.compute(assembly, cells: cells, count: count, loss: loss).coupling
-        }
+        let made: Acoustics.Cavity.Coupling =
+            if let coupling {
+                coupling
+            } else {
+                try Self.compute(assembly, cells: cells, count: count, loss: loss).coupling
+            }
         let sent = made.radiated(toward: directions).map { $0.map { (real: $0.underlying.real.value, imaginary: $0.underlying.imaginary.value) } }
         if let cache {
             var bytes: [Byte] = []
