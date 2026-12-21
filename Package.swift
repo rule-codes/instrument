@@ -50,6 +50,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Instrument"),
                 .product(name: "Dependency", package: "dependency"),
+                .product(name: "File Cache", package: "file-cache"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Rational", package: "rational"),
                 .product(name: "Signal", package: "signal"),

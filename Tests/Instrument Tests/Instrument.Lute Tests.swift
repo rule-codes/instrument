@@ -19,12 +19,12 @@ extension `Instrument Tests`.Lute {
         }
     }()
 
-    static func cents(string index: Int, frets: Int, on lute: Instrument.Lute = .init()) -> Double {
+    static func cents(string index: Int, frets: Int, on lute: Instrument.Lute = .init()) throws -> Double {
         let string = lute.strung[index]
         let every = Time.Duration.seconds(interval)
         var one = Acoustics.String.Bridge(
             strings: [lute.string(Cardinal(UInt(index)), every: every)],
-            body: try! resonance.resonator(strung: [string.course], heard: [], every: every)
+            body: try resonance.resonator(strung: [string.course], heard: [], every: every)
         )
         let place = frets > 0 ? lute.place(raising: Double(frets), on: Cardinal(UInt(string.course))) : 0.1
         let pressed = frets > 0 ? Instrument.Lute.pressed(at: place).underlying : 0.05
@@ -72,8 +72,8 @@ extension `Instrument Tests`.Lute {
     func `Every course sounds in tune open, and within two cents at each of its first seven frets`(
         string index: Int,
         frets: Int
-    ) {
-        let cents = Self.cents(string: index, frets: frets)
+    ) throws {
+        let cents = try Self.cents(string: index, frets: frets)
         #expect(abs(cents) < (frets == 0 ? 1 : 2), "string \(index), \(frets) frets: \(cents) cents")
     }
 }
@@ -145,9 +145,9 @@ extension `Instrument Tests`.Lute {
         for course in Self.resonance.reach { #expect(course.up.contains { abs($0) > 1e-3 }) }
     }
 
-    @Test func `Every string pulls at its course's place on the bridge`() {
+    @Test func `Every string pulls at its course's place on the bridge`() throws {
         let lute = Instrument.Lute()
-        let whole = try! lute.sounding(on: Self.resonance, every: Time.Duration.seconds(Self.interval))
+        let whole = try lute.sounding(on: Self.resonance, every: Time.Duration.seconds(Self.interval))
         #expect(whole.body.ports == 2 * lute.strung.count)
         #expect(Self.resonance.reach[0].up != Self.resonance.reach[5].up)
         #expect(whole.body.ears == 2)
@@ -180,7 +180,8 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    @Test func `A body is computed once for the same inputs and again when an input changes`() throws {
+    @Test(.timeLimit(.minutes(5)), .enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"))
+    func `A body is computed once for the same inputs and again when an input changes`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
         let cache = File.Cache(try File.Directory(validating: path))
