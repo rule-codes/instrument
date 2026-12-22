@@ -179,7 +179,7 @@ extension Instrument.Resonance {
     }
 
     static func entry(_ key: [Byte], _ part: Swift.String) -> File.Cache.Key {
-        File.Cache.Key(digest: NIST.FIPS.`180`.`4`.SHA256.digest(key + [Byte](utf8: part)))
+        File.Cache.Key(digest: NIST.FIPS.`180-4`.SHA256.digest(key + [Byte](utf8: part)))
     }
 
     static func part(toward directions: [Vector<3, Double>]) -> Swift.String {
