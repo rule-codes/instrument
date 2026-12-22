@@ -29,9 +29,7 @@ extension Instrument {
             self.count = count
             self.loss = loss
             self.cache = cache
-            var description: Swift.String = ""
-            dump((assembly, cells, count, loss), to: &description)
-            self.key = [Byte](utf8: "instrument.resonance.\(Self.format)\n\(description)")
+            self.key = cache == nil ? [] : Self.key(assembly, cells: cells, count: count, loss: loss)
             if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes) {
                 self.modes = kept.modes
                 self.reach = kept.reach
@@ -174,8 +172,18 @@ extension Instrument.Resonance {
         File.Cache.directory("rule.codes/instrument").map { File.Cache($0) }
     }
 
+    static func key(_ assembly: Instrument.Assembly, cells: Cardinal, count: Cardinal, loss: Double) -> [Byte] {
+        var description: Swift.String = ""
+        dump((assembly, cells, count, loss), to: &description)
+        return [Byte](utf8: "instrument.resonance.\(Self.format)\n\(description)")
+    }
+
     static func entry(_ key: [Byte], _ part: Swift.String) -> File.Cache.Key {
         File.Cache.Key(digest: NIST.FIPS.`180`.`4`.SHA256.digest(key + [Byte](utf8: part)))
+    }
+
+    static func part(toward directions: [Vector<3, Double>]) -> Swift.String {
+        "radiation" + directions.lazy.map { "\($0.x.bitPattern),\($0.y.bitPattern),\($0.z.bitPattern)" }.joined(separator: ";")
     }
 
     static func bits(_ values: [Double], into bytes: inout [Byte]) {
@@ -227,9 +235,8 @@ extension Instrument.Resonance {
     }
 
     public func radiated(toward directions: [Vector<3, Double>]) throws(Instrument.Error) -> [[(real: Double, imaginary: Double)]] {
-        let part: Swift.String = "radiation" + directions.map { "\($0.x.bitPattern),\($0.y.bitPattern),\($0.z.bitPattern)" }.joined(separator: ";")
-        let slot = Self.entry(key, part)
-        if let cache, let bytes = cache.bytes(for: slot) {
+        let slot = cache == nil ? nil : Self.entry(key, Self.part(toward: directions))
+        if let cache, let slot, let bytes = cache.bytes(for: slot) {
             var reader = Reader(bytes: bytes)
             var kept: [[(real: Double, imaginary: Double)]] = []
             var whole = reader.doubles().flatMap { $0.count == directions.count * modes.count * 2 ? $0 : nil }
@@ -253,7 +260,7 @@ extension Instrument.Resonance {
                 try Self.compute(assembly, cells: cells, count: count, loss: loss).coupling
             }
         let sent = made.radiated(toward: directions).map { $0.map { (real: $0.underlying.real.value, imaginary: $0.underlying.imaginary.value) } }
-        if let cache {
+        if let cache, let slot {
             var bytes: [Byte] = []
             Self.bits(sent.flatMap { $0.flatMap { [$0.real, $0.imaginary] } }, into: &bytes)
             do {
