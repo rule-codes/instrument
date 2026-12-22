@@ -135,6 +135,14 @@ extension `Instrument Tests`.Kettledrum {
     }
 }
 
+extension `Instrument Tests`.Kettledrum {
+    @Test func `No mode of the drum lies below a hertz`() {
+        let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        #expect(drum.modes(heard: `Instrument Tests`.ears, below: 1, using: &generator).isEmpty)
+    }
+}
+
 extension `Instrument Tests` {
     @Suite struct `Cited losses` {
         @Test func `A fingertip grips a string as skin does in Chadefaux et al. (2013, Table II)`() {

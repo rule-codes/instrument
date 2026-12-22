@@ -27,12 +27,6 @@ extension Instrument {
 
 extension Instrument.Bridge {
 
-    public func spread(_ spread: Space::Space.Length<Space.Physical, Double>) -> Self {
-        var bridge = self
-        bridge.spread = spread
-        return bridge
-    }
-
     func place(of index: Int, among count: Int) -> Double {
         count > 1 ? spread.underlying / 2 - spread.underlying * Double(index) / Double(count - 1) : 0
     }

@@ -7,3 +7,5 @@ extension Instrument {
         case cavity(Acoustics.Cavity.Error)
     }
 }
+
+extension Instrument.Error: Swift.Hashable {}

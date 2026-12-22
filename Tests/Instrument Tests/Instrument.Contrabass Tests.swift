@@ -31,6 +31,17 @@ extension `Instrument Tests`.Contrabass {
         #expect(Set(high).count == 6)
     }
 
+    @Test func `The bass names four open strings, and stopping and pressing follow the board`() {
+        #expect(Instrument.Contrabass.strings == 4)
+        #expect(Instrument.Contrabass.open.count == 4)
+        let bass = Instrument.Contrabass()
+        let low = bass.place(raising: 2, on: 0)
+        let high = bass.place(raising: 12, on: 0)
+        #expect(low.underlying > 0 && high > low)
+        #expect(Instrument.Contrabass.pressed(at: high).underlying < Instrument.Contrabass.pressed(at: low).underlying)
+        #expect(Instrument.Contrabass.flat(at: low, centre: .zero).width > bass.fingertip(at: low, centre: .zero).width)
+    }
+
     @Test func `The same seed gives the same body`() {
         var first = `Instrument Tests`.Seeded(state: 11)
         var second = `Instrument Tests`.Seeded(state: 11)

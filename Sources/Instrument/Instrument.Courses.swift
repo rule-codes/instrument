@@ -10,15 +10,6 @@ extension Instrument {
     }
 }
 
-extension Instrument.Courses {
-
-    public func tension(_ tension: Force.Value<Double>) -> Self {
-        var courses = self
-        courses.tension = tension
-        return courses
-    }
-}
-
 extension Instrument.Courses: Instrument.Part {
     public var body: Never { fatalError("courses lay themselves") }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.courses = self }

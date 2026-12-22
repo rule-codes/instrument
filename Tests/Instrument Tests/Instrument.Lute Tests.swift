@@ -180,12 +180,12 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    @Test(.timeLimit(.minutes(1)), .enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"))
+    @Test(.timeLimit(.minutes(5)))
     func `A body is computed once for the same inputs and again when an input changes`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
         let cache = File.Cache(try File.Directory(validating: path))
-        let lute = Instrument.Lute()
+        let lute = Instrument.Lute(cells: 4, count: 40)
         let first = try lute.resonance(in: cache)
         let second = try lute.resonance(in: cache)
         #expect(first.computed)
@@ -197,9 +197,33 @@ extension `Instrument Tests`.Lute {
         let again = try second.radiated(toward: heard)
         #expect(sent.map { $0.map { $0.real } } == again.map { $0.map { $0.real } })
         #expect(sent.map { $0.map { $0.imaginary } } == again.map { $0.map { $0.imaginary } })
-        let changed = try Instrument.Lute(soundboard: Instrument.Soundboard().thickness(Space.Physical.metres(0.002)))
-            .resonance(in: cache)
+        let changed = try Instrument.Lute(
+            soundboard: Instrument.Soundboard().thickness(Space.Physical.metres(0.002)),
+            cells: 4,
+            count: 40
+        )
+        .resonance(in: cache)
         #expect(changed.computed)
         #expect(changed.modes != first.modes)
+    }
+}
+
+extension `Instrument Tests`.Lute {
+    @Test func `A lute names its courses, and a stop further up the neck lies nearer the bridge`() {
+        let lute = Instrument.Lute()
+        #expect(lute.courses.count == 6 && lute.strung.count == 11)
+        let second = lute.place(raising: 2, on: 0)
+        let octave = lute.place(raising: 12, on: 0)
+        #expect(second.underlying > 0 && octave > second && octave.underlying < lute.length.underlying / 2)
+        #expect(Instrument.Lute.clearance(at: octave) > Instrument.Lute.clearance(at: second))
+        #expect(Instrument.Lute.pressed(at: octave).underlying < Instrument.Lute.pressed(at: second).underlying)
+        let tip = lute.fingertip(at: second, centre: .zero)
+        #expect(tip.friction == lute.tip.friction)
+        #expect(Instrument.Lute.flat(at: second, centre: .zero).width > tip.width)
+        #expect(lute.laid(at: second).underlying < tip.radius.underlying)
+    }
+
+    @Test func `The default cache of bodies is a folder of this library`() {
+        #expect(Instrument.Resonance.cache != nil)
     }
 }

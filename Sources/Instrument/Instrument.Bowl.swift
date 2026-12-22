@@ -45,11 +45,12 @@ extension Instrument.Bowl {
     }
 
     var extent: (tail: Double, neck: Double, half: Double) {
-        (
-            outline.map(\.x).min() ?? 0,
-            outline.map(\.x).max() ?? 0,
-            outline.map { Swift.abs($0.y) }.max() ?? 0
-        )
+        guard let first = outline.first else { return (0, 0, 0) }
+        return outline.reduce(into: (tail: first.x, neck: first.x, half: Swift.abs(first.y))) { extent, point in
+            extent.tail = Swift.min(extent.tail, point.x)
+            extent.neck = Swift.max(extent.neck, point.x)
+            extent.half = Swift.max(extent.half, Swift.abs(point.y))
+        }
     }
 
     func along(_ share: Double) -> Double {

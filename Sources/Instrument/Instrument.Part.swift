@@ -18,5 +18,4 @@ extension Instrument.Part {
 
 extension Never: Instrument.Part {
     public var body: Never { fatalError("a part with no body has none to read") }
-    public func assemble(into assembly: inout Instrument.Assembly) {}
 }

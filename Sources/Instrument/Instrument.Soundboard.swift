@@ -20,12 +20,6 @@ extension Instrument.Soundboard {
         board.thickness = thick
         return board
     }
-
-    public func wood(_ wood: Instrument.Wood) -> Self {
-        var board = self
-        board.wood = wood
-        return board
-    }
 }
 
 extension Instrument.Soundboard: Instrument.Part {

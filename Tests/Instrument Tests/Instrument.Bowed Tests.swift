@@ -321,3 +321,41 @@ extension `Instrument Tests`.Bowed {
         print("RUB \(bowing.rubbing.suffix(240).map { Self.fixed($0, 2) }.joined(separator: " "))")
     }
 }
+
+extension `Instrument Tests`.Bowed {
+    static func held(_ instrument: some Instrument.Bowed, strings: Cardinal) {
+        let every = Time.Duration.seconds(interval)
+        let open = type(of: instrument).open
+        #expect(Cardinal(UInt(open.count)) == strings)
+        for (course, pitch) in open.enumerated() {
+            let index = Cardinal(UInt(course))
+            let string = instrument.string(index, every: every)
+            #expect(abs(1_200 * log2(string.frequency.underlying / pitch.frequency().underlying)) < 1)
+            #expect(instrument.impedance(of: index) > 0)
+            #expect(instrument.pressure(of: index) > 0 && instrument.pressure(of: index) < 1)
+        }
+        let low = instrument.place(raising: 2, on: 0)
+        let high = instrument.place(raising: 12, on: 0)
+        #expect(low.underlying > 0 && high > low)
+        #expect(abs(high.underlying - instrument.length.underlying / 2) < 0.005)
+        #expect(instrument.clearance(at: high) > instrument.clearance(at: low))
+        #expect(instrument.pressed(at: high).underlying < instrument.pressed(at: low).underlying)
+        let tip = instrument.fingertip(at: low, centre: .zero)
+        #expect(instrument.flat(at: low, centre: .zero).width > tip.width)
+        #expect(instrument.laid(at: low, on: 0).underlying < tip.radius.underlying)
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let sounding = instrument.sounding(heard: 2, every: every, using: &generator)
+        #expect(Cardinal(UInt(sounding.strings.count)) == strings)
+        #expect(sounding.body.ears == 2)
+    }
+
+    @Test func `A violin's four strings are tuned, fingered on its board and sound through its body`() {
+        #expect(Instrument.Violin.strings == 4)
+        Self.held(Instrument.Violin(), strings: Instrument.Violin.strings)
+    }
+
+    @Test func `A cello's four strings are tuned, fingered on its board and sound through its body`() {
+        #expect(Instrument.Cello.strings == 4)
+        Self.held(Instrument.Cello(), strings: Instrument.Cello.strings)
+    }
+}
