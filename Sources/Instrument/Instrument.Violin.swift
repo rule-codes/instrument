@@ -85,16 +85,20 @@ extension Instrument.Violin {
 
     public static var open: [Pitch] { courses.map(\.pitch) }
 
-    public func string(_ course: Cardinal, every interval: Time.Duration.Value<Double>) -> Acoustics.String {
-        fiddle.string(Swift.min(Int(clamping: course), Self.courses.endIndex - 1), rubbing: rubbing, every: interval)
+    public func string(
+        _ course: Cardinal,
+        every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning = .standard
+    ) -> Acoustics.String {
+        fiddle.string(Swift.min(Int(clamping: course), Self.courses.endIndex - 1), rubbing: rubbing, every: interval, tuned: tuning)
     }
 
     public func pressure(of course: Cardinal) -> Double {
         Self.pressures[Swift.min(Int(clamping: course), Self.pressures.endIndex - 1)]
     }
 
-    public func impedance(of course: Cardinal) -> Double {
-        fiddle.impedance(Swift.min(Int(clamping: course), Self.courses.endIndex - 1))
+    public func impedance(of course: Cardinal, tuned tuning: Pitch.Tuning = .standard) -> Double {
+        fiddle.impedance(Swift.min(Int(clamping: course), Self.courses.endIndex - 1), tuned: tuning)
     }
 
     public func place(raising semitones: Double, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
@@ -129,19 +133,22 @@ extension Instrument.Violin {
 
     public func body(
         heard ears: Cardinal,
+        in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) -> [Acoustics.Resonator.Mode] {
-        fiddle.body(heard: ears, mass: mass, upward: upward, sharpness: sharpness, using: &generator)
+        fiddle.body(heard: ears, mass: mass, upward: upward, sharpness: sharpness, in: air, using: &generator)
     }
 
     public func sounding(
         heard ears: Cardinal,
         every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning = .standard,
+        in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) -> Acoustics.String.Bridge {
         Acoustics.String.Bridge(
-            strings: Self.courses.indices.map { string(Cardinal(UInt($0)), every: interval) },
-            body: Acoustics.Resonator(body(heard: ears, using: &generator), every: interval)
+            strings: Self.courses.indices.map { string(Cardinal(UInt($0)), every: interval, tuned: tuning) },
+            body: Acoustics.Resonator(body(heard: ears, in: air, using: &generator), every: interval)
         )
     }
 }

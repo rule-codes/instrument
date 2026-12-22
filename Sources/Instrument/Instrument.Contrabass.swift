@@ -198,10 +198,11 @@ extension Instrument.Contrabass {
 
     public func body(
         heard ears: Cardinal,
+        in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) -> [Acoustics.Resonator.Mode] {
         var body = Instrument.Resonances(ears: Int(clamping: ears), mass: mass, upward: upward)
-        let air = Instrument.air.density.underlying
+        let density = air.density.underlying
         func add(
             _ frequency: Double,
             _ sharpness: Loss::Loss.Quality.Value<Double>,
@@ -213,7 +214,7 @@ extension Instrument.Contrabass {
                 frequency,
                 sharpness: sharpness,
                 strength: strength,
-                loud: air * area / (4 * Double.pi),
+                loud: density * area / (4 * Double.pi),
                 together: Swift.min(1, Swift.max(0, (400 - frequency) / 250)),
                 tint: Self.coloured(frequency),
                 falling: falling,
@@ -260,11 +261,12 @@ extension Instrument.Contrabass {
     public func sounding(
         heard ears: Cardinal,
         every interval: Time.Duration.Value<Double>,
+        in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) -> Acoustics.String.Bridge {
         Acoustics.String.Bridge(
             strings: Self.courses.indices.map { string(Cardinal(UInt($0)), every: interval) },
-            body: Acoustics.Resonator(body(heard: ears, using: &generator), every: interval)
+            body: Acoustics.Resonator(body(heard: ears, in: air, using: &generator), every: interval)
         )
     }
 }

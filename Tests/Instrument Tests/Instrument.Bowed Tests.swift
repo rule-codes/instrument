@@ -29,7 +29,7 @@ extension `Instrument Tests`.Bowed {
         lasting: Double = 0.6
     ) -> Bowing {
         var generator = `Instrument Tests`.Seeded(state: 7)
-        var sounding = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), using: &generator)
+        var sounding = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), tuned: .standard, in: .room, using: &generator)
         let length = instrument.length.underlying
         var bowing = Bowing()
         let steps = Int(lasting / interval)
@@ -145,7 +145,7 @@ extension `Instrument Tests`.Bowed {
         course: Int
     ) {
         func check(_ instrument: some Instrument.Bowed, lasting: Double) {
-            let impedance = instrument.impedance(of: Cardinal(UInt(course)))
+            let impedance = instrument.impedance(of: Cardinal(UInt(course)), tuned: .standard)
             let frequency = type(of: instrument).open[course].frequency(in: .standard).underlying
             let window = Self.windows[which]![course]
             let middle = instrument.pressure(of: Cardinal(UInt(course)))
@@ -193,7 +193,7 @@ extension `Instrument Tests`.Bowed {
         to: Double
     ) -> Double? {
         var generator = `Instrument Tests`.Seeded(state: 7)
-        let whole = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), using: &generator)
+        let whole = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), tuned: .standard, in: .room, using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         let length = instrument.length.underlying
         let place = instrument.place(raising: Double(semitones), on: Cardinal(UInt(string)))
@@ -204,7 +204,7 @@ extension `Instrument Tests`.Bowed {
         let speed = 0.35
         let bowAt = length - beta * sounding
         let pressure = instrument.pressure(of: Cardinal(UInt(string)))
-        let force = pressure * most(instrument.impedance(of: Cardinal(UInt(string))), speed: speed, beta: beta)
+        let force = pressure * most(instrument.impedance(of: Cardinal(UInt(string)), tuned: .standard), speed: speed, beta: beta)
         let point = Int((bowAt / one.strings[0].spacing.underlying).rounded())
         var trace: [Double] = []
         for step in (0..<Int(to / interval)) {
@@ -285,7 +285,7 @@ extension `Instrument Tests`.Bowed {
         func survey(_ instrument: some Instrument.Bowed) {
             let course = bowed.course
             let frequency = type(of: instrument).open[course].frequency(in: .standard).underlying
-            let most = Self.most(instrument.impedance(of: Cardinal(UInt(course))), speed: bowed.speed, beta: bowed.beta)
+            let most = Self.most(instrument.impedance(of: Cardinal(UInt(course)), tuned: .standard), speed: bowed.speed, beta: bowed.beta)
             var line = "SURVEY \(which) \(course) v \(bowed.speed):"
             for pressure in stride(from: 0.15, through: 0.8, by: 0.05) {
                 let bowing = Self.bow(
@@ -329,9 +329,9 @@ extension `Instrument Tests`.Bowed {
         #expect(Cardinal(UInt(open.count)) == strings)
         for (course, pitch) in open.enumerated() {
             let index = Cardinal(UInt(course))
-            let string = instrument.string(index, every: every)
+            let string = instrument.string(index, every: every, tuned: .standard)
             #expect(abs(1_200 * log2(string.frequency.underlying / pitch.frequency().underlying)) < 1)
-            #expect(instrument.impedance(of: index) > 0)
+            #expect(instrument.impedance(of: index, tuned: .standard) > 0)
             #expect(instrument.pressure(of: index) > 0 && instrument.pressure(of: index) < 1)
         }
         let low = instrument.place(raising: 2, on: 0)
@@ -344,7 +344,7 @@ extension `Instrument Tests`.Bowed {
         #expect(instrument.flat(at: low, centre: .zero).width > tip.width)
         #expect(instrument.laid(at: low, on: 0).underlying < tip.radius.underlying)
         var generator = `Instrument Tests`.Seeded(state: 7)
-        let sounding = instrument.sounding(heard: 2, every: every, using: &generator)
+        let sounding = instrument.sounding(heard: 2, every: every, tuned: .standard, in: .room, using: &generator)
         #expect(Cardinal(UInt(sounding.strings.count)) == strings)
         #expect(sounding.body.ears == 2)
     }

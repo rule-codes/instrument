@@ -119,11 +119,15 @@ extension Instrument.Lute {
         )
     }
 
-    public func string(_ index: Cardinal, every interval: Time.Duration.Value<Double>) -> Acoustics.String {
+    public func string(
+        _ index: Cardinal,
+        every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning = .standard
+    ) -> Acoustics.String {
         let strung = strung
         let string = strung[Swift.min(Int(clamping: index), strung.endIndex - 1)]
         let length = length.underlying
-        let pitch = string.pitch.frequency(in: Instrument.tuning).underlying * Double.math.pow(2, string.cents / 1_200)
+        let pitch = string.pitch.frequency(in: tuning).underlying * Double.math.pow(2, string.cents / 1_200)
         let pull = strings.tension.underlying
         let wavenumber = Double.pi / length
         let angular = 2 * Double.pi * pitch
@@ -227,18 +231,22 @@ extension Instrument.Lute {
         [Vector(x: -0.5, y: 0, z: 0.75.squareRoot()), Vector(x: 0.5, y: 0, z: 0.75.squareRoot())]
     }
 
-    public func resonance(in cache: File.Cache? = Instrument.Resonance.cache) throws(Instrument.Error) -> Instrument.Resonance {
-        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss, cache: cache)
+    public func resonance(
+        in cache: File.Cache? = Instrument.Resonance.cache,
+        air: Acoustics.Air = .room
+    ) throws(Instrument.Error) -> Instrument.Resonance {
+        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss, air: air, cache: cache)
     }
 
     public func sounding(
         on resonance: Instrument.Resonance,
         heard directions: [Vector<3, Double>] = Self.listener,
-        every interval: Time.Duration.Value<Double>
+        every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning = .standard
     ) throws(Instrument.Error) -> Acoustics.String.Bridge {
         let strung = strung
         return Acoustics.String.Bridge(
-            strings: strung.indices.map { string(Cardinal(UInt($0)), every: interval) },
+            strings: strung.indices.map { string(Cardinal(UInt($0)), every: interval, tuned: tuning) },
             body: try resonance.resonator(strung: strung.map(\.course), heard: directions, every: interval)
         )
     }

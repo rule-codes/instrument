@@ -28,7 +28,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Instrument
 
 - `Instrument` (enum)
-- `Instrument.Air` (enum)
 - `Instrument.Assembly` (struct)
 - `Instrument.Bars` (struct)
 - `Instrument.Bowed` (protocol)
@@ -51,6 +50,5 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Instrument.Ringing` (enum)
 - `Instrument.Rose` (struct)
 - `Instrument.Soundboard` (struct)
-- `Instrument.Tuning` (enum)
 - `Instrument.Violin` (struct)
 - `Instrument.Wood` (typealias)

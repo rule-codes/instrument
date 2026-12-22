@@ -13,6 +13,7 @@ extension Instrument {
         let cells: Cardinal
         let count: Cardinal
         let loss: Double
+        let air: Acoustics.Air
         let cache: File.Cache?
         let key: [Byte]
         let coupling: Acoustics.Cavity.Coupling?
@@ -22,14 +23,16 @@ extension Instrument {
             cells: Cardinal,
             count: Cardinal,
             loss: Double,
+            air: Acoustics.Air = .room,
             cache: File.Cache? = Self.cache
         ) throws(Instrument.Error) {
             self.assembly = assembly
             self.cells = cells
             self.count = count
             self.loss = loss
+            self.air = air
             self.cache = cache
-            self.key = cache == nil ? [] : Self.key(assembly, cells: cells, count: count, loss: loss)
+            self.key = cache == nil ? [] : Self.key(assembly, cells: cells, count: count, loss: loss, air: air)
             if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes) {
                 self.modes = kept.modes
                 self.reach = kept.reach
@@ -37,7 +40,7 @@ extension Instrument {
                 self.coupling = nil
                 return
             }
-            let made = try Self.compute(assembly, cells: cells, count: count, loss: loss)
+            let made = try Self.compute(assembly, cells: cells, count: count, loss: loss, air: air)
             self.coupling = made.coupling
             self.modes = made.coupling.map {
                 Mode(frequency: $0.frequency, mass: $0.mass, loss: $0.loss, openings: $0.openings)
@@ -142,7 +145,7 @@ extension Instrument.Resonance {
         heard directions: [Vector<3, Double>],
         every interval: Time.Duration.Value<Double>
     ) throws(Instrument.Error) -> Acoustics.Resonator {
-        let density = Instrument.air.density.underlying
+        let density = air.density.underlying
         let sent = try radiated(toward: directions)
         let resonances = modes.indices.map { index -> Acoustics.Resonator.Mode in
             let mode = modes[index]
@@ -172,9 +175,9 @@ extension Instrument.Resonance {
         File.Cache.directory("rule.codes/instrument").map { File.Cache($0) }
     }
 
-    static func key(_ assembly: Instrument.Assembly, cells: Cardinal, count: Cardinal, loss: Double) -> [Byte] {
+    static func key(_ assembly: Instrument.Assembly, cells: Cardinal, count: Cardinal, loss: Double, air: Acoustics.Air) -> [Byte] {
         var description: Swift.String = ""
-        dump((assembly, cells, count, loss), to: &description)
+        dump((assembly, cells, count, loss, air), to: &description)
         return [Byte](utf8: "instrument.resonance.\(Self.format)\n\(description)")
     }
 
@@ -257,7 +260,7 @@ extension Instrument.Resonance {
             if let coupling {
                 coupling
             } else {
-                try Self.compute(assembly, cells: cells, count: count, loss: loss).coupling
+                try Self.compute(assembly, cells: cells, count: count, loss: loss, air: air).coupling
             }
         let sent = made.radiated(toward: directions).map { $0.map { (real: $0.underlying.real.value, imaginary: $0.underlying.imaginary.value) } }
         if let cache, let slot {
@@ -277,7 +280,8 @@ extension Instrument.Resonance {
         _ assembly: Instrument.Assembly,
         cells: Cardinal,
         count: Cardinal,
-        loss: Double
+        loss: Double,
+        air: Acoustics.Air
     ) throws(Instrument.Error) -> (coupling: Acoustics.Cavity.Coupling, reach: [(up: [Double], across: [Double])]) {
         guard
             let bowl = assembly.bowl,
@@ -286,7 +290,6 @@ extension Instrument.Resonance {
             let bridge = assembly.bridge,
             let courses = assembly.courses
         else { throw .missing }
-        let air = Instrument.air
         let volume: Mesh<Point<3, Double>>.Volume
         do throws(Mesh<Point<3, Double>>.Error) {
             volume = try Mesh<Point<3, Double>>.Volume(

@@ -1,4 +1,3 @@
-import Dependency
 import File_Cache
 import Foundation
 import Instrument
@@ -164,16 +163,12 @@ extension `Instrument Tests`.Lute {
         #expect(Instrument.Lute(bowl: walnut).assembly.bowl?.ribs == Space.Physical.metres(0.0015))
     }
 
-    @Test func `A tuning bound for the lute lowers every string`() throws {
+    @Test func `A tuning given to the lute lowers every string`() throws {
         let lute = Instrument.Lute()
         let every = Time.Duration.seconds(Self.interval)
         let concert = lute.string(5, every: every)
         let tuning = try Pitch.Tuning(Pitch(.a, octave: 4), at: Frequency.hertz(415))
-        let baroque = Dependency.Scope.with {
-            $0[Instrument.Tuning.self] = tuning
-        } operation: {
-            lute.string(5, every: every)
-        }
+        let baroque = lute.string(5, every: every, tuned: tuning)
         let ratio = baroque.density.underlying / concert.density.underlying
         #expect(abs(ratio / ((440.0 / 415) * (440.0 / 415)) - 1) < 0.01, "\(ratio)")
     }

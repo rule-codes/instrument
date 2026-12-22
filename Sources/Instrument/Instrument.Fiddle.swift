@@ -48,47 +48,48 @@ extension Instrument.Fiddle {
         )
     }
 
-    func frequency(_ course: Int) -> Double { courses[course].pitch.frequency(in: Instrument.tuning).underlying }
+    func frequency(_ course: Int, tuned tuning: Pitch.Tuning) -> Double { courses[course].pitch.frequency(in: tuning).underlying }
 
-    func density(_ course: Int) -> Double {
-        let frequency = frequency(course)
+    func density(_ course: Int, tuned tuning: Pitch.Tuning) -> Double {
+        let frequency = frequency(course, tuned: tuning)
         return courses[course].tension / (4 * length * length * frequency * frequency)
     }
 
     func string(
         _ course: Int,
         rubbing: Instrument.Loss,
-        every interval: Time.Duration.Value<Double>
+        every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning
     ) -> Acoustics.String {
         let one = courses[course]
         let diameter = Space.Physical.metres(one.diameter)
         var string = Acoustics.String(
             length: Space.Physical.metres(length),
             tension: Force.newtons(one.tension),
-            density: Density.Linear.amount(density(course)),
+            density: Density.Linear.amount(density(course, tuned: tuning)),
             stiffness: Rigidity.Flexural.amount(one.stiffness),
             losses: one.steel ? .steel(diameter: diameter) : .nylon(diameter: diameter),
             board: board(rubbing),
             every: interval
         )
-        string.twist = twist(course)
+        string.twist = twist(course, tuned: tuning)
         return string
     }
 
-    func twist(_ course: Int) -> Acoustics.String.Twist {
+    func twist(_ course: Int, tuned tuning: Pitch.Tuning) -> Acoustics.String.Twist {
         let loss = Loss.amount(1.0 / 45)
         guard !courses[course].steel else {
             let speed = (200e9 / (2 * (1 + 0.3)) / Self.steel).squareRoot()
-            return .solid(density: Density.Linear.amount(density(course)), speed: Velocity.amount(speed), loss: loss)
+            return .solid(density: Density.Linear.amount(density(course, tuned: tuning)), speed: Velocity.amount(speed), loss: loss)
         }
         return Acoustics.String.Twist(
             speed: Velocity.amount(1060),
-            inertia: Density.Linear.amount(3.27 * impedance(course) / 1060),
+            inertia: Density.Linear.amount(3.27 * impedance(course, tuned: tuning) / 1060),
             loss: loss
         )
     }
 
-    func impedance(_ course: Int) -> Double { (courses[course].tension * density(course)).squareRoot() }
+    func impedance(_ course: Int, tuned tuning: Pitch.Tuning) -> Double { (courses[course].tension * density(course, tuned: tuning)).squareRoot() }
 
     func place(raising semitones: Double, on string: Int) -> Space::Space.Length<Space.Physical, Double> {
         let shortening = self.shortening[Swift.min(Swift.max(string, 0), self.shortening.endIndex - 1)]
@@ -152,16 +153,17 @@ extension Instrument.Fiddle {
         mass: Mass.Value<Double>,
         upward: Double,
         sharpness: Loss::Loss.Quality.Value<Double>,
+        in air: Acoustics.Air,
         using generator: inout some RandomNumberGenerator
     ) -> [Acoustics.Resonator.Mode] {
         var body = Instrument.Resonances(ears: Int(clamping: ears), mass: mass, upward: upward)
-        let air = Instrument.air.density.underlying
+        let density = air.density.underlying
         for one in signature {
             body.add(
                 one.frequency,
                 sharpness: Loss::Loss.Quality.amount(one.sharpness),
                 strength: one.strength,
-                fixed: air * one.area / (4 * Double.pi),
+                fixed: density * one.area / (4 * Double.pi),
                 using: &generator
             )
         }
@@ -172,7 +174,7 @@ extension Instrument.Fiddle {
             let falling = frequency > hill.frequency ? Double.math.pow(hill.frequency / frequency, 1.5) : 1
             let draw: Double = generator.unit()
             let placed = frequency * (1 + 0.1 * (draw - 0.5))
-            let loud = air * area / (4 * Double.pi)
+            let loud = density * area / (4 * Double.pi)
             let above = placed / corner
             body.add(
                 placed,
