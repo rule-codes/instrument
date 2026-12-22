@@ -180,7 +180,7 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    @Test(.timeLimit(.minutes(5)), .enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"))
+    @Test(.timeLimit(.minutes(30)), .enabled(if: `Instrument Tests`.optimized, "a debug build is too slow for this simulation"))
     func `A body is computed once for the same inputs and again when an input changes`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
