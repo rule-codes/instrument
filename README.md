@@ -46,6 +46,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Instrument.Part` (protocol)
 - `Instrument.Resonance` (struct)
 - `Instrument.Resonance.Mode` (struct)
+- `Instrument.Resonance.Reader` (struct)
 - `Instrument.Ring` (struct)
 - `Instrument.Ringing` (enum)
 - `Instrument.Rose` (struct)
