@@ -313,8 +313,8 @@ extension Instrument.Resonance {
             let corners = face.vertices.map { Int(bitPattern: $0) }
             let at = corners.map { points[$0] }
             if at.allSatisfy({ Swift.abs($0.z) < 1e-12 }) {
-                let x = at.map(\.x).reduce(0, +) / Double(at.count) - centre.x
-                let y = at.map(\.y).reduce(0, +) / Double(at.count)
+                let x = at.lazy.map(\.x).reduce(0, +) / Double(at.count) - centre.x
+                let y = at.lazy.map(\.y).reduce(0, +) / Double(at.count)
                 if x * x + y * y >= centre.radius * centre.radius { top.append(corners) }
             } else {
                 under.append(corners)

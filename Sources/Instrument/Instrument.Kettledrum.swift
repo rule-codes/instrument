@@ -120,7 +120,7 @@ extension Instrument.Kettledrum {
                 partner += 1
             }
         }
-        let most = modes.map { ($0.reach / $0.mass.underlying).magnitude }.max() ?? 0
+        let most = modes.lazy.map { ($0.reach / $0.mass.underlying).magnitude }.max() ?? 0
         return modes.filter { ($0.reach / $0.mass.underlying).magnitude > 1e-4 * most }
     }
 
