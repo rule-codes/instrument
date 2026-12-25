@@ -5,6 +5,7 @@
 @_exported public import Acoustics_Resonator
 @_exported public import Acoustics_Shell
 @_exported public import Acoustics_String
+@_exported public import Acoustics_Tube
 @_exported public import Cardinal
 @_exported public import Level
 @_exported public import Pitch

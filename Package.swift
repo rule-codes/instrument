@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "Instrument", targets: ["Instrument"])],
     dependencies: [
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
-        .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Cavity", "Plate", "Resonator", "Shell", "String"]),
+        .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Cavity", "Plate", "Resonator", "Shell", "String", "Tube"]),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/level", branch: "main"),
@@ -36,6 +36,7 @@ let package = Package(
                 .product(name: "Acoustics Resonator", package: "acoustics"),
                 .product(name: "Acoustics Shell", package: "acoustics"),
                 .product(name: "Acoustics String", package: "acoustics"),
+                .product(name: "Acoustics Tube", package: "acoustics"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Level", package: "level"),
                 .product(name: "Numeric", package: "numeric"),
