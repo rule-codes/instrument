@@ -41,7 +41,7 @@ extension Instrument.Trumpet.Sounding {
     static let biting = 0.02183
     static let beaming = 1.223
     static let hissing = 0.15
-    static let hearing = (after: 0.05, gain: 0.1299, within: 400.0)
+    static let hearing = (after: 0.015, gain: 0.1299, within: 400.0)
 
     public mutating func advance(
         blown breath: Pressure.Value<Double>,

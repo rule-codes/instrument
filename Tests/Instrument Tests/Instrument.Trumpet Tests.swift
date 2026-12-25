@@ -69,6 +69,17 @@ extension `Instrument Tests`.Trumpet {
         }
     }
 
+    @Test(arguments: notes)
+    func `A short note is in tune before it ends`(semitones: Int) {
+        let pitch = Pitch(semitones: semitones)
+        for strength in [0.1, 0.5, 0.95] {
+            let sound = Self.note(pitch, strength: strength, held: 0.15, lasting: 0.15)
+            let slice = Array(sound[Int(0.06 * Self.rate)..<Int(0.15 * Self.rate)])
+            let cents = `Instrument Tests`.cents(of: slice, near: pitch.frequency().underlying) ?? .infinity
+            #expect(cents.magnitude < 20, "\(pitch) at \(strength): \(cents) cents")
+        }
+    }
+
     @Test(arguments: [48, 55, 60])
     func `A louder note is brighter as well as louder`(semitones: Int) {
         let pitch = Pitch(semitones: semitones)
