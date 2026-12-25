@@ -3,6 +3,5 @@ extension Instrument.Resonances {
         let up: Double
         let across: Double
         let shared: Double
-        let own: [Double]
     }
 }

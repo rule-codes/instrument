@@ -92,6 +92,18 @@ extension Instrument.Lute {
         return strung
     }
 
+    func strung(at index: Int) -> (pitch: Pitch, cents: Double) {
+        var remaining = Swift.min(index, strings.courses.reduce(0) { $0 + $1.strings.count } - 1)
+        var course = 0
+        while remaining >= strings.courses[course].strings.count {
+            remaining -= strings.courses[course].strings.count
+            course += 1
+        }
+        let entry = strings.courses[course]
+        let string = entry.strings[remaining]
+        return (entry.pitch.transposed(by: string.above), string.cents)
+    }
+
     static let gut = (density: 1_320.0, stiffness: 6e9)
 
     static func losses(diameter: Space::Space.Length<Space.Physical, Double>) -> Acoustics.String.Losses {
@@ -124,8 +136,7 @@ extension Instrument.Lute {
         every interval: Time.Duration.Value<Double>,
         tuned tuning: Pitch.Tuning = .standard
     ) -> Acoustics.String {
-        let strung = strung
-        let string = strung[Swift.min(Int(clamping: index), strung.endIndex - 1)]
+        let string = strung(at: Int(clamping: index))
         let length = length.underlying
         let pitch = string.pitch.frequency(in: tuning).underlying * Double.math.pow(2, string.cents / 1_200)
         let pull = strings.tension.underlying

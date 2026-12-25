@@ -214,16 +214,18 @@ extension Instrument.Resonance {
 
     static func decode(_ bytes: [Byte]) -> (modes: [Mode], reach: [(up: [Double], across: [Double])])? {
         var reader = Reader(bytes: bytes)
-        guard let heads = reader.doubles(), heads.count == 2 else { return nil }
-        let (modes, courses) = (Int(heads[0]), Int(heads[1]))
+        guard reader.number() == 2, let modeCount = reader.double(), let courseCount = reader.double() else { return nil }
+        let (modes, courses) = (Int(modeCount), Int(courseCount))
         var kept: [Mode] = []
         for _ in 0..<modes {
-            guard let numbers = reader.doubles(), numbers.count == 3, let openings = reader.doubles() else { return nil }
+            guard reader.number() == 3, let frequency = reader.double(), let mass = reader.double(),
+                let loss = reader.double(), let openings = reader.doubles()
+            else { return nil }
             kept.append(
                 Mode(
-                    frequency: Frequency.hertz(numbers[0]),
-                    mass: Mass.kilograms(numbers[1]),
-                    loss: numbers[2],
+                    frequency: Frequency.hertz(frequency),
+                    mass: Mass.kilograms(mass),
+                    loss: loss,
                     openings: openings
                 )
             )

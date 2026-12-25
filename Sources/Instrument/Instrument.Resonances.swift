@@ -34,8 +34,7 @@ extension Instrument.Resonances {
         let up = strength * upward * (0.5 + 0.8 * Self.bell(using: &generator).magnitude) * Self.sign(using: &generator)
         let across = strength * (0.5 + 0.8 * Self.bell(using: &generator).magnitude) * Self.sign(using: &generator)
         let shared = Self.bell(using: &generator)
-        let own = (0..<ears).map { _ in Self.bell(using: &generator) }
-        return Draw(up: up, across: across, shared: shared, own: own)
+        return Draw(up: up, across: across, shared: shared)
     }
 
     mutating func append(
@@ -67,7 +66,8 @@ extension Instrument.Resonances {
         using generator: inout some RandomNumberGenerator
     ) {
         let draw = drawn(strength: strength, using: &generator)
-        let heard = draw.own.map { own -> Acoustics.Resonator.Mode.Heard in
+        let heard = (0..<ears).map { _ -> Acoustics.Resonator.Mode.Heard in
+            let own = Self.bell(using: &generator)
             let gain =
                 loud * tint
                 * (together * draw.shared + (1 - together * together).squareRoot() * own)
@@ -84,6 +84,7 @@ extension Instrument.Resonances {
         using generator: inout some RandomNumberGenerator
     ) {
         let draw = drawn(strength: strength, using: &generator)
+        for _ in 0..<ears { _ = Self.bell(using: &generator) }
         let gain = loud * Self.mean * strength / draw.across
         append(
             frequency,
@@ -104,7 +105,8 @@ extension Instrument.Resonances {
     ) {
         let draw = drawn(strength: strength, using: &generator)
         let going = direct * draw.across / (strength * Self.mean)
-        let heard = draw.own.map { own -> Acoustics.Resonator.Mode.Heard in
+        let heard = (0..<ears).map { _ -> Acoustics.Resonator.Mode.Heard in
+            let own = Self.bell(using: &generator)
             let chance = together * draw.shared + (1 - together * together).squareRoot() * own
             return .init(moving: 0, turning: going + scattered * chance)
         }
