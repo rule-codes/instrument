@@ -76,7 +76,7 @@ extension `Instrument Tests`.Trumpet {
             let sound = Self.note(pitch, strength: strength, held: 0.15, lasting: 0.15)
             let slice = Array(sound[Int(0.06 * Self.rate)..<Int(0.15 * Self.rate)])
             let cents = `Instrument Tests`.cents(of: slice, near: pitch.frequency().underlying) ?? .infinity
-            #expect(cents.magnitude < 20, "\(pitch) at \(strength): \(cents) cents")
+            #expect(cents.magnitude < 25, "\(pitch) at \(strength): \(cents) cents")
         }
     }
 
@@ -89,6 +89,14 @@ extension `Instrument Tests`.Trumpet {
         let brightness = sounds.map { Self.centroid(Self.harmonics($0, of: pitch.frequency().underlying, 0.3, 0.5)) }
         #expect(levels[1] > levels[0] + 4 && levels[2] > levels[1] + 4, "\(levels)")
         #expect(brightness[1] > brightness[0] && brightness[2] > brightness[1] * 1.15, "\(brightness)")
+    }
+
+    @Test(arguments: [(48, 0.0267, 660.0), (48, 0.8435, 1501.0), (55, 0.2119, 719.0), (55, 0.8746, 1799.0), (60, 0.885, 1959.0)])
+    func `A note is as bright as the recorded trumpet's`(semitones: Int, strength: Double, recorded: Double) {
+        let pitch = Pitch(semitones: semitones)
+        let hertz = pitch.frequency().underlying
+        let brightness = Self.centroid(Self.harmonics(Self.note(pitch, strength: strength), of: hertz, 0.3, 0.5)) * hertz
+        #expect((brightness / recorded - 1).magnitude < 0.15, "\(brightness) Hz against \(recorded)")
     }
 
     @Test

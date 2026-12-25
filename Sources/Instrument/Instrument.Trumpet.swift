@@ -21,7 +21,9 @@ extension Instrument.Trumpet {
     static let losing = Frequency.hertz(212.3)
     static let smoothing = 0.7156
     static let shortest = 0.02
-    static let flat: [Cardinal: Double] = [2: 51.2, 3: 20.16, 4: 40.87, 5: 23.06, 6: 12.96, 8: 27.51]
+    static let flat: [Cardinal: (open: Double, lowered: Double)] = [
+        2: (66.3, -1.13), 3: (44.1, -2.1), 4: (62.4, -0.35), 5: (38.5, 0.33), 6: (25.0, 0.35), 8: (31.2, 1.08),
+    ]
 
     public static let range: ClosedRange<Pitch> = Pitch(.f.sharp, octave: 3)...Pitch(.c, octave: 6)
     public static let tongue = Time.Duration.seconds(0.0005)
@@ -135,7 +137,8 @@ extension Instrument.Trumpet {
     ) -> Acoustics.Tube {
         let fingering = Fingering(for: frequency)
         let partial = Double(Int(clamping: fingering.partial))
-        let flat = Self.flat[fingering.partial] ?? 0
+        let bent = Self.flat[fingering.partial] ?? (0, 0)
+        let flat = bent.open + bent.lowered * Double(Int(clamping: fingering.lowered))
         let wanted = frequency.underlying * Double.math.pow(2, -flat / 1_200)
         let wave = (2 * partial - 1) * air.speed.underlying / (4 * wanted)
         var cylinder = Swift.max(wave - 0.9, 0.05)
