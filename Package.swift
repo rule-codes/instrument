@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [.library(name: "Instrument", targets: ["Instrument"])],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Cavity", "Plate", "Resonator", "Shell", "String"]),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
@@ -23,6 +24,7 @@ let package = Package(
         .target(
             name: "Instrument",
             dependencies: [
+                .product(name: "Product Macro", package: "product"),
                 .product(name: "Pair", package: "pair"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),

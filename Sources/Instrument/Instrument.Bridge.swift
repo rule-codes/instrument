@@ -1,27 +1,14 @@
-extension Instrument {
-    public struct Bridge: Hashable, Sendable {
-        public var at: Double
-        public var length: Space::Space.Length<Space.Physical, Double>
-        public var width: Space::Space.Length<Space.Physical, Double>
-        public var height: Space::Space.Length<Space.Physical, Double>
-        public var wood: Instrument.Wood
-        public var spread: Space::Space.Length<Space.Physical, Double>
+import Product_Macro
 
-        public init(
-            at: Double = 11.5 / 45,
-            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.13),
-            width: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.009),
-            height: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.006),
-            wood: Instrument.Wood = .blackWalnut,
-            spread: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.072)
-        ) {
-            self.at = at
-            self.length = length
-            self.width = width
-            self.height = height
-            self.wood = wood
-            self.spread = spread
-        }
+extension Instrument {
+    @Memberwise
+    public struct Bridge: Hashable, Sendable {
+        public var at: Double = 11.5 / 45
+        public var length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.13)
+        public var width: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.009)
+        public var height: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.006)
+        public var wood: Instrument.Wood = .blackWalnut
+        public var spread: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.072)
     }
 }
 

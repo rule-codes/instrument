@@ -1,27 +1,14 @@
+import Product_Macro
+
 extension Instrument {
+    @Memberwise
     public struct Bowl: Hashable, Sendable {
         public var outline: [Point<2, Double>]
         public var centre: Point<2, Double>
         public var depth: Space::Space.Length<Space.Physical, Double>
-        public var ribs: Space::Space.Length<Space.Physical, Double>
-        public var wood: Instrument.Wood
-        public var block: Space::Space.Length<Space.Physical, Double>
-
-        public init(
-            outline: [Point<2, Double>],
-            centre: Point<2, Double>,
-            depth: Space::Space.Length<Space.Physical, Double>,
-            ribs: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0025),
-            wood: Instrument.Wood = .blackWalnut,
-            block: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.02)
-        ) {
-            self.outline = outline
-            self.centre = centre
-            self.depth = depth
-            self.ribs = ribs
-            self.wood = wood
-            self.block = block
-        }
+        public var ribs: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.0025)
+        public var wood: Instrument.Wood = .blackWalnut
+        public var block: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.02)
     }
 }
 

@@ -1,43 +1,17 @@
 internal import Numeric
+import Product_Macro
 internal import Standard_Library_Extensions
 
 extension Instrument {
+    @Memberwise
     @frozen public struct Contrabass: Hashable, Sendable {
-        public var length: Space::Space.Length<Space.Physical, Double>
-        public var ringing: Ringing
-        public var mass: Mass.Value<Double>
-        public var upward: Double
-        public var sharpness: Loss::Loss.Quality.Value<Double>
-        public var tip: Loss
-        public var rubbing: Loss
-
-        public init(
-            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(1.06),
-            ringing: Ringing = .fitted(
-                .init(
-                    low: Time.Duration.seconds(24),
-                    high: Time.Duration.seconds(0.8),
-                    top: Frequency.hertz(2_500)
-                )
-            ),
-            mass: Mass.Value<Double> = Mass.kilograms(36),
-            upward: Double = 0.5,
-            sharpness: Loss::Loss.Quality.Value<Double> = Loss::Loss.Quality.amount(38),
-            tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094)),
-            rubbing: Loss = .init(
-                damping: Slowness.amount(1),
-                friction: Friction.amount(0.1),
-                creep: Velocity.amount(0.001)
-            )
-        ) {
-            self.length = length
-            self.ringing = ringing
-            self.mass = mass
-            self.upward = upward
-            self.sharpness = sharpness
-            self.tip = tip
-            self.rubbing = rubbing
-        }
+        public var length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(1.06)
+        public var ringing: Ringing = .fitted(.init(low: Time.Duration.seconds(24), high: Time.Duration.seconds(0.8), top: Frequency.hertz(2_500)))
+        public var mass: Mass.Value<Double> = Mass.kilograms(36)
+        public var upward: Double = 0.5
+        public var sharpness: Loss::Loss.Quality.Value<Double> = Loss::Loss.Quality.amount(38)
+        public var tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094))
+        public var rubbing: Loss = .init(damping: Slowness.amount(1), friction: Friction.amount(0.1), creep: Velocity.amount(0.001))
     }
 }
 

@@ -1,37 +1,17 @@
 internal import Numeric
+import Product_Macro
 internal import Standard_Library_Extensions
 
 extension Instrument {
+    @Memberwise
     @frozen public struct Violin: Instrument.Bowed {
-        public var length: Space::Space.Length<Space.Physical, Double>
-        public var mass: Mass.Value<Double>
-        public var upward: Double
-        public var sharpness: Loss::Loss.Quality.Value<Double>
-        public var tip: Loss
-        public var rubbing: Loss
-        public var rosin: Acoustics.String.Rosin
-
-        public init(
-            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.325),
-            mass: Mass.Value<Double> = Mass.kilograms(0.2),
-            upward: Double = 0.3,
-            sharpness: Loss::Loss.Quality.Value<Double> = Loss::Loss.Quality.amount(40),
-            tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094)),
-            rubbing: Loss = .init(
-                damping: Slowness.amount(1),
-                friction: Friction.amount(0.1),
-                creep: Velocity.amount(0.001)
-            ),
-            rosin: Acoustics.String.Rosin = .init()
-        ) {
-            self.length = length
-            self.mass = mass
-            self.upward = upward
-            self.sharpness = sharpness
-            self.tip = tip
-            self.rubbing = rubbing
-            self.rosin = rosin
-        }
+        public var length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.325)
+        public var mass: Mass.Value<Double> = Mass.kilograms(0.2)
+        public var upward: Double = 0.3
+        public var sharpness: Loss::Loss.Quality.Value<Double> = Loss::Loss.Quality.amount(40)
+        public var tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094))
+        public var rubbing: Loss = .init(damping: Slowness.amount(1), friction: Friction.amount(0.1), creep: Velocity.amount(0.001))
+        public var rosin: Acoustics.String.Rosin = .init()
     }
 }
 
