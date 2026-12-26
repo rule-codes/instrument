@@ -1,5 +1,6 @@
 import Foundation
 import Instrument
+import Instrument_Kettledrum
 import Numeric
 import Rational
 import Signal

@@ -1,5 +1,6 @@
 import Foundation
 import Instrument
+import Instrument_Trumpet
 import Numeric
 import Testing
 

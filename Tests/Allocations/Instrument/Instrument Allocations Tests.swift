@@ -1,6 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Instrument
+    import Instrument_Kettledrum
     import Pair
     import Pitch
     import Testing

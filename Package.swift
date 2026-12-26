@@ -4,7 +4,11 @@ import PackageDescription
 let package = Package(
     name: "instrument",
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
-    products: [.library(name: "Instrument", targets: ["Instrument"])],
+    products: [
+        .library(name: "Instrument", targets: ["Instrument"]),
+        .library(name: "Instrument Kettledrum", targets: ["Instrument Kettledrum"]),
+        .library(name: "Instrument Trumpet", targets: ["Instrument Trumpet"]),
+    ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/acoustics", branch: "main", traits: ["Bessel", "Cavity", "Plate", "Resonator", "Shell", "String", "Tube"]),
@@ -31,12 +35,10 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Acoustics", package: "acoustics"),
                 .product(name: "Acoustics Cavity", package: "acoustics"),
-                .product(name: "Acoustics Membrane", package: "acoustics"),
                 .product(name: "Acoustics Plate", package: "acoustics"),
                 .product(name: "Acoustics Resonator", package: "acoustics"),
                 .product(name: "Acoustics Shell", package: "acoustics"),
                 .product(name: "Acoustics String", package: "acoustics"),
-                .product(name: "Acoustics Tube", package: "acoustics"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Level", package: "level"),
                 .product(name: "Numeric", package: "numeric"),
@@ -44,10 +46,31 @@ let package = Package(
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
             ]
         ),
+        .target(
+            name: "Instrument Kettledrum",
+            dependencies: [
+                .target(name: "Instrument"),
+                .product(name: "Acoustics Membrane", package: "acoustics"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+            ]
+        ),
+        .target(
+            name: "Instrument Trumpet",
+            dependencies: [
+                .target(name: "Instrument"),
+                .product(name: "Acoustics Tube", package: "acoustics"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Product Macro", package: "product"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+            ]
+        ),
         .testTarget(
             name: "Instrument Tests",
             dependencies: [
                 .target(name: "Instrument"),
+                .target(name: "Instrument Kettledrum"),
+                .target(name: "Instrument Trumpet"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Rational", package: "rational"),
