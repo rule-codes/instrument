@@ -22,7 +22,7 @@ extension `Instrument Tests`.Lute {
         let string = lute.strung[index]
         let every = Time.Duration.seconds(interval)
         var one = Acoustics.String.Bridge(
-            strings: [lute.string(Cardinal(UInt(index)), every: every)],
+            strings: [try lute.string(Cardinal(UInt(index)), every: every)],
             body: try resonance.resonator(strung: [string.course], heard: [], every: every)
         )
         let place = frets > 0 ? lute.place(raising: Double(frets), on: Cardinal(UInt(string.course))) : 0.1
@@ -109,11 +109,11 @@ extension `Instrument Tests`.Lute {
         )
     }
 
-    @Test func `With gut's internal loss the physical lute's high partials die sooner than with air alone`() {
+    @Test func `With gut's internal loss the physical lute's high partials die sooner than with air alone`() throws {
         let lute = Instrument.Lute(ringing: .physical)
         let strings = lute.strung
         for (index, pitch) in [(0, 98.0), (strings.endIndex - 1, 392.0)] {
-            let string = lute.string(Cardinal(UInt(index)), every: Time.Duration.seconds(Self.interval))
+            let string = try lute.string(Cardinal(UInt(index)), every: Time.Duration.seconds(Self.interval))
             for frequency in [pitch, 2_500, 8_000] {
                 let ring = Self.ring(string, at: frequency)
                 print(
@@ -122,7 +122,7 @@ extension `Instrument Tests`.Lute {
                 if frequency > pitch { #expect(ring.grid < ring.air, "\(frequency) Hz: \(ring)") }
             }
         }
-        let top = lute.string(Cardinal(UInt(strings.endIndex - 1)), every: Time.Duration.seconds(Self.interval))
+        let top = try lute.string(Cardinal(UInt(strings.endIndex - 1)), every: Time.Duration.seconds(Self.interval))
         #expect(abs(Self.ring(top, at: 392).law - 3.79) < 0.01)
         #expect(abs(Self.ring(top, at: 2_500).law - 1.72) < 0.01)
         #expect(abs(Self.ring(top, at: 8_000).law - 0.80) < 0.01)
@@ -166,9 +166,9 @@ extension `Instrument Tests`.Lute {
     @Test func `A tuning given to the lute lowers every string`() throws {
         let lute = Instrument.Lute()
         let every = Time.Duration.seconds(Self.interval)
-        let concert = lute.string(5, every: every)
+        let concert = try lute.string(5, every: every)
         let tuning = try Pitch.Tuning(Pitch(.a, octave: 4), at: Frequency.hertz(415))
-        let baroque = lute.string(5, every: every, tuned: tuning)
+        let baroque = try lute.string(5, every: every, tuned: tuning)
         let ratio = baroque.density.underlying / concert.density.underlying
         #expect(abs(ratio / ((440.0 / 415) * (440.0 / 415)) - 1) < 0.01, "\(ratio)")
     }

@@ -114,7 +114,11 @@
         func `Instrument.Contrabass.string(_:every:) allocates`() {
             // CEILING: The string's own buffers, made by rule-codes/acoustics.
             Self.record("Instrument.Contrabass.string(_:every:)", expected: 3) {
-                Benchmark.consume(Instrument.Contrabass().string(0, every: 0x1p-16))
+                do throws(Instrument.Error) {
+                    Benchmark.consume(try Instrument.Contrabass().string(0, every: 0x1p-16))
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 
@@ -132,7 +136,11 @@
             // CEILING: The result: the strings, the list of them and the body's resonator with its modes.
             Self.record("Instrument.Contrabass.sounding(heard:every:in:using:)", expected: 788) {
                 var generator = Seeded()
-                Benchmark.consume(Instrument.Contrabass().sounding(heard: 1, every: 0x1p-16, using: &generator))
+                do throws(Instrument.Error) {
+                    Benchmark.consume(try Instrument.Contrabass().sounding(heard: 1, every: 0x1p-16, using: &generator))
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 
@@ -140,7 +148,11 @@
         func `Instrument.Lute.string(_:every:tuned:) allocates`() {
             // CEILING: The string's own buffers, made by rule-codes/acoustics.
             Self.record("Instrument.Lute.string(_:every:tuned:)", expected: 3) {
-                Benchmark.consume(Instrument.Lute().string(0, every: 0x1p-16))
+                do throws(Instrument.Error) {
+                    Benchmark.consume(try Instrument.Lute().string(0, every: 0x1p-16))
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 

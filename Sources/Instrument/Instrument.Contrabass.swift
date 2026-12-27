@@ -75,7 +75,10 @@ extension Instrument.Contrabass {
 
     static let steel = 1.17e-3 / (Double.pi * 0.43e-3 * 0.43e-3 / 4)
 
-    public func string(_ course: Cardinal, every interval: Time.Duration.Value<Double>) -> Acoustics.String {
+    public func string(
+        _ course: Cardinal,
+        every interval: Time.Duration.Value<Double>
+    ) throws(Instrument.Error) -> Acoustics.String {
         let course = Self.courses[Swift.min(Int(clamping: course), Self.courses.endIndex - 1)]
         let length = length.underlying
         let tension = Force.newtons(course.tension)
@@ -97,18 +100,21 @@ extension Instrument.Contrabass {
             )
 
         case .fitted(let ring):
-            return Acoustics.String(
-                length: self.length,
-                tension: tension,
-                density: density,
-                stiffness: stiffness,
-                decay: .init(
+            guard
+                let decay = Acoustics.String.Decay(
                     low: (Frequency.hertz(course.pitch), ring.low),
                     high: (ring.top, ring.high),
                     tension: tension,
                     density: density,
                     stiffness: stiffness
-                ),
+                )
+            else { throw .ringing(ring) }
+            return Acoustics.String(
+                length: self.length,
+                tension: tension,
+                density: density,
+                stiffness: stiffness,
+                decay: decay,
                 board: board,
                 every: interval
             )
@@ -237,9 +243,11 @@ extension Instrument.Contrabass {
         every interval: Time.Duration.Value<Double>,
         in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
-    ) -> Acoustics.String.Bridge {
+    ) throws(Instrument.Error) -> Acoustics.String.Bridge {
         Acoustics.String.Bridge(
-            strings: Self.courses.indices.map { string(Cardinal(UInt($0)), every: interval) },
+            strings: try Self.courses.indices.map { course throws(Instrument.Error) in
+                try string(Cardinal(UInt(course)), every: interval)
+            },
             body: Acoustics.Resonator(body(heard: ears, in: air, using: &generator), every: interval)
         )
     }

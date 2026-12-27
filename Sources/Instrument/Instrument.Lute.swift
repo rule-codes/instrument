@@ -135,7 +135,7 @@ extension Instrument.Lute {
         _ index: Cardinal,
         every interval: Time.Duration.Value<Double>,
         tuned tuning: Pitch.Tuning = .standard
-    ) -> Acoustics.String {
+    ) throws(Instrument.Error) -> Acoustics.String {
         let string = strung(at: Int(clamping: index))
         let length = length.underlying
         let pitch = string.pitch.frequency(in: tuning).underlying * Double.math.pow(2, string.cents / 1_200)
@@ -168,18 +168,21 @@ extension Instrument.Lute {
             )
 
         case .fitted(let ring):
-            return Acoustics.String(
-                length: self.length,
-                tension: tension,
-                density: linear,
-                stiffness: bending,
-                decay: .init(
+            guard
+                let decay = Acoustics.String.Decay(
                     low: (Frequency.hertz(pitch), ring.low),
                     high: (ring.top, ring.high),
                     tension: tension,
                     density: linear,
                     stiffness: bending
-                ),
+                )
+            else { throw .ringing(ring) }
+            return Acoustics.String(
+                length: self.length,
+                tension: tension,
+                density: linear,
+                stiffness: bending,
+                decay: decay,
                 board: board,
                 every: interval
             )
@@ -257,7 +260,9 @@ extension Instrument.Lute {
     ) throws(Instrument.Error) -> Acoustics.String.Bridge {
         let strung = strung
         return Acoustics.String.Bridge(
-            strings: strung.indices.map { string(Cardinal(UInt($0)), every: interval, tuned: tuning) },
+            strings: try strung.indices.map { course throws(Instrument.Error) in
+                try string(Cardinal(UInt(course)), every: interval, tuned: tuning)
+            },
             body: try resonance.resonator(strung: strung.map(\.course), heard: directions, every: interval)
         )
     }

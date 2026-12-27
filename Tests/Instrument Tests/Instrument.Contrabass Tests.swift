@@ -10,11 +10,11 @@ extension `Instrument Tests` {
 extension `Instrument Tests`.Contrabass {
     static let interval = 1 / 96_000.0
 
-    @Test func `The open strings sound E, A, D and G, a fourth apart`() {
+    @Test func `The open strings sound E, A, D and G, a fourth apart`() throws {
         let bass = Instrument.Contrabass()
         let wanted = [41.2034, 55.0, 73.4162, 97.9989]
         for (course, pitch) in wanted.enumerated() {
-            let string = bass.string(Cardinal(UInt(course)), every: Time.Duration.seconds(Self.interval))
+            let string = try bass.string(Cardinal(UInt(course)), every: Time.Duration.seconds(Self.interval))
             #expect(abs(1_200 * log2(string.frequency.underlying / pitch)) < 1)
         }
     }
@@ -49,10 +49,10 @@ extension `Instrument Tests`.Contrabass {
         #expect(bass.body(heard: 2, using: &first) == bass.body(heard: 2, using: &second))
     }
 
-    @Test func `A fingertip held at the laid height leaves the string just lying on the board`() {
+    @Test func `A fingertip held at the laid height leaves the string just lying on the board`() throws {
         let bass = Instrument.Contrabass()
         var generator = `Instrument Tests`.Seeded(state: 7)
-        let whole = bass.sounding(heard: 1, every: Time.Duration.seconds(Self.interval), using: &generator)
+        let whole = try bass.sounding(heard: 1, every: Time.Duration.seconds(Self.interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[1]], body: whole.body)
         let place = bass.place(raising: 3, on: 1)
         let laid = bass.laid(at: place, on: 1).underlying
@@ -73,15 +73,15 @@ extension `Instrument Tests`.Contrabass {
         semitones: Int
     ) throws {
         let wanted = Self.open[string] * pow(2, Double(semitones) / 12)
-        let heard = try #require(Self.sounding(string: string, semitones: semitones, near: wanted))
+        let heard = try #require(try Self.sounding(string: string, semitones: semitones, near: wanted))
         #expect(abs(1_200 * log2(heard / wanted)) < 3.5)
     }
 
     @Test(.enabled(if: optimized), arguments: 0..<4)
-    func `A plucked open string sends out less sound than the energy it loses`(string: Int) {
+    func `A plucked open string sends out less sound than the energy it loses`(string: Int) throws {
         let bass = Instrument.Contrabass()
         var generator = `Instrument Tests`.Seeded(state: 7)
-        let whole = bass.sounding(heard: 2, every: Time.Duration.seconds(Self.interval), using: &generator)
+        let whole = try bass.sounding(heard: 2, every: Time.Duration.seconds(Self.interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         var plucking = bass.fingertip(at: bass.length - 0.20, centre: .init(up: 0.004, across: -0.0085))
         plucking.damping = 10
@@ -109,12 +109,21 @@ extension `Instrument Tests`.Contrabass {
         #expect(sent < lost, "sent \(sent) J of \(lost) J lost")
     }
 
+    @Test func `A ring whose high partial outlasts its low one is refused`() {
+        var bass = Instrument.Contrabass()
+        let ring = Instrument.Ring(low: Time.Duration.seconds(1), high: Time.Duration.seconds(5), top: Frequency.hertz(2_500))
+        bass.ringing = .fitted(ring)
+        #expect(throws: Instrument.Error.ringing(ring)) {
+            try bass.string(0, every: Time.Duration.seconds(Self.interval))
+        }
+    }
+
     static let open = [41.2034, 55.0, 73.4162, 97.9989]
 
-    static func sounding(string: Int, semitones: Int, near wanted: Double) -> Double? {
+    static func sounding(string: Int, semitones: Int, near wanted: Double) throws -> Double? {
         let bass = Instrument.Contrabass()
         var generator = `Instrument Tests`.Seeded(state: 7)
-        let whole = bass.sounding(heard: 1, every: Time.Duration.seconds(interval), using: &generator)
+        let whole = try bass.sounding(heard: 1, every: Time.Duration.seconds(interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         let place = bass.place(raising: Double(semitones), on: Cardinal(UInt(string)))
         let pressed = Instrument.Contrabass.pressed(at: place).underlying
