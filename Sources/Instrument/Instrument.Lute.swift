@@ -86,7 +86,7 @@ extension Instrument.Lute {
         strung.reserveCapacity(strings.courses.reduce(0) { $0 + $1.strings.count })
         for (course, entry) in strings.courses.enumerated() {
             for string in entry.strings {
-                strung.append((course: course, pitch: entry.pitch.transposed(by: string.above), cents: string.cents))
+                strung.append((course: course, pitch: entry.pitch.transposed(by: Integer(string.above)), cents: string.cents))
             }
         }
         return strung
@@ -101,7 +101,7 @@ extension Instrument.Lute {
         }
         let entry = strings.courses[course]
         let string = entry.strings[remaining]
-        return (entry.pitch.transposed(by: string.above), string.cents)
+        return (entry.pitch.transposed(by: Integer(string.above)), string.cents)
     }
 
     static let gut = (density: 1_320.0, stiffness: 6e9)

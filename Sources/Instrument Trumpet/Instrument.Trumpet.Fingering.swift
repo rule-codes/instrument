@@ -20,13 +20,13 @@ extension Instrument.Trumpet.Fingering {
     public init(for pitch: Pitch) {
         let highest = Self.open[Self.open.endIndex - 1]
         let open = Self.open.first { $0.pitch >= pitch } ?? highest
-        let lowered = Swift.min(Swift.max(open.pitch.semitones - pitch.semitones, 0), 6)
-        self.init(partial: Cardinal(open.partial), lowered: Cardinal(UInt(lowered)))
+        let lowered = Swift.min(Swift.max(open.pitch.semitones - pitch.semitones, 0), 6).clamped(UInt.self)
+        self.init(partial: Cardinal(open.partial), lowered: Cardinal(lowered))
     }
 
     init(for frequency: Frequency.Value<Double>) {
         let standard = Pitch.Tuning.standard
         let raised = 12 * Double.math.log2(frequency.underlying / standard.frequency.underlying)
-        self.init(for: standard.reference.transposed(by: Int(raised.rounded())))
+        self.init(for: standard.reference.transposed(by: Integer(Int(raised.rounded()))))
     }
 }

@@ -50,7 +50,8 @@ extension `Instrument Tests`.Trumpet {
         harmonics.enumerated().reduce(0) { $0 + Double($1.offset + 1) * $1.element } / harmonics.reduce(0, +)
     }
 
-    static let semitones = Array(Instrument.Trumpet.range.lowerBound.semitones...Instrument.Trumpet.range.upperBound.semitones)
+    static let range = Instrument.Trumpet.range
+    static let semitones = Array(range.lowerBound.semitones.clamped(Int.self)...range.upperBound.semitones.clamped(Int.self))
     static let notes = optimized ? semitones : [semitones[0], 43, 48, 55, 60, 72]
     static let optimized = `Instrument Tests`.optimized
 }
@@ -58,7 +59,7 @@ extension `Instrument Tests`.Trumpet {
 extension `Instrument Tests`.Trumpet {
     @Test(arguments: notes)
     func `Every note starts at once, holds its pitch and is sung to its end, soft and loud`(semitones: Int) throws {
-        let pitch = Pitch(semitones: semitones)
+        let pitch = Pitch(semitones: Integer(semitones))
         for strength in [0.1, 0.5, 0.95] {
             let sound = Self.note(pitch, strength: strength)
             let held = Self.level(sound, 0.3, 0.5)
@@ -72,7 +73,7 @@ extension `Instrument Tests`.Trumpet {
 
     @Test(arguments: notes)
     func `A short note is in tune before it ends`(semitones: Int) {
-        let pitch = Pitch(semitones: semitones)
+        let pitch = Pitch(semitones: Integer(semitones))
         for strength in [0.1, 0.5, 0.95] {
             let sound = Self.note(pitch, strength: strength, held: 0.15, lasting: 0.15)
             let slice = Array(sound[Int(0.06 * Self.rate)..<Int(0.15 * Self.rate)])
@@ -83,7 +84,7 @@ extension `Instrument Tests`.Trumpet {
 
     @Test(arguments: [48, 55, 60])
     func `A louder note is brighter as well as louder`(semitones: Int) {
-        let pitch = Pitch(semitones: semitones)
+        let pitch = Pitch(semitones: Integer(semitones))
         let strengths = [0.1, 0.5, 0.9]
         let sounds = strengths.map { Self.note(pitch, strength: $0) }
         let levels = sounds.map { Self.level($0, 0.3, 0.5) }
@@ -94,7 +95,7 @@ extension `Instrument Tests`.Trumpet {
 
     @Test(arguments: [(48, 0.0267, 660.0), (48, 0.8435, 1501.0), (55, 0.2119, 719.0), (55, 0.8746, 1799.0), (60, 0.885, 1959.0)])
     func `A note is as bright as the recorded trumpet's`(semitones: Int, strength: Double, recorded: Double) {
-        let pitch = Pitch(semitones: semitones)
+        let pitch = Pitch(semitones: Integer(semitones))
         let hertz = pitch.frequency().underlying
         let brightness = Self.centroid(Self.harmonics(Self.note(pitch, strength: strength), of: hertz, 0.3, 0.5)) * hertz
         #expect((brightness / recorded - 1).magnitude < 0.15, "\(brightness) Hz against \(recorded)")
@@ -102,7 +103,7 @@ extension `Instrument Tests`.Trumpet {
 
     @Test
     func `The seven ways to press the valves reach every semitone of the range, each on its own partial`() {
-        let all = Self.semitones.map { Instrument.Trumpet.Fingering(for: Pitch(semitones: $0)) }
+        let all = Self.semitones.map { Instrument.Trumpet.Fingering(for: Pitch(semitones: Integer($0))) }
         #expect(Set(all).count == all.count)
         #expect(all.allSatisfy { $0.lowered <= Cardinal(6) })
         #expect(Instrument.Trumpet.Fingering(for: Pitch(.c, octave: 5)).lowered == .zero)
