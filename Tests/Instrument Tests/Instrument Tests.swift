@@ -5,8 +5,31 @@ import Numeric
 import Rational
 import Signal
 import Testing
+import Thread
 
+@Suite(Simulations())
 enum `Instrument Tests` {}
+
+struct Simulations: SuiteTrait, TestTrait, TestScoping {
+    static let threads = Thread.Executor.Stealing()
+
+    var isRecursive: Bool { true }
+
+    func provideScope(
+        for test: Test,
+        testCase: Test.Case?,
+        performing function: @concurrent @Sendable () async throws -> Void
+    ) async throws {
+        guard test.timeLimit == nil else { return try await function() }
+        try await withTaskExecutorPreference(Self.threads) { try await function() }
+    }
+}
+
+extension `Instrument Tests` {
+    @Test static func `A test without a time limit leaves the shared pool to the tests with one`() {
+        #expect(Simulations.threads.isIsolatingCurrentContext() == true)
+    }
+}
 
 extension `Instrument Tests` {
     @Suite struct Kettledrum {}
