@@ -76,7 +76,7 @@ extension Instrument.Fiddle {
         return string
     }
 
-    func twist(_ course: Int, tuned tuning: Pitch.Tuning) -> Acoustics.String.Twist {
+    func twist(_ course: Int, tuned tuning: Pitch.Tuning) -> Acoustics.String.Twist? {
         let loss = Loss.amount(1.0 / 45)
         guard !courses[course].steel else {
             let speed = (200e9 / (2 * (1 + 0.3)) / Self.steel).squareRoot()
