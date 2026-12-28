@@ -21,9 +21,6 @@ extension Instrument.Trumpet {
     static let losing = Frequency.hertz(212.3)
     static let smoothing = 0.7156
     static let shortest = 0.02
-    static let flat: [Cardinal: (open: Double, lowered: Double)] = [
-        2: (66.3, -1.13), 3: (44.1, -2.1), 4: (62.4, -0.35), 5: (38.5, 0.33), 6: (25.0, 0.35), 8: (31.2, 1.08),
-    ]
 
     public static let range: ClosedRange<Pitch> = Pitch(.f.sharp, octave: 3)...Pitch(.c, octave: 6)
     public static let tongue = Time.Duration.seconds(0.0005)
@@ -55,20 +52,24 @@ extension Instrument.Trumpet {
             return Self.throat.radius.interpolated(to: Self.backbore.radius, at: place / Self.backbore.length)
         }
         place -= Self.backbore.length
-        guard place < Self.leadpipe.length else { return bore }
-        return Self.leadpipe.radius.interpolated(to: bore, at: place / Self.leadpipe.length)
+        return Self.leadpipe.radius.interpolated(to: bore, at: Swift.min(place / Self.leadpipe.length, 1))
     }
 
-    func tube(cylinder: Double, every interval: Double, in air: Acoustics.Air) -> Acoustics.Tube {
+    static func sections(_ count: Double) throws(Instrument.Error) -> Int {
+        guard let whole = Int32(exactly: count), whole > 0 else { throw .tube }
+        return Int(whole)
+    }
+
+    func tube(cylinder: Double, every interval: Double, in air: Acoustics.Air) throws(Instrument.Error) -> Acoustics.Tube {
         let section = air.speed.underlying * interval
         let pipe = Self.cup.depth + Self.throat.length + Self.backbore.length + Self.leadpipe.length
-        let first = Int((pipe / section).rounded(.up))
+        let first = try Self.sections((pipe / section).rounded(.up))
         let wanted = Swift.max((pipe + cylinder) / section - Double(first), 1)
-        let straight = Int(wanted)
+        let straight = try Self.sections(wanted.rounded(.down))
         let bore = bore.underlying
         let bell = bell.underlying
         let mouth = Self.flaring / (Double.math.pow(bell / bore, 1 / flare) - 1)
-        let flaring = Swift.max(Int((Self.flaring / section).rounded()), 1)
+        let flaring = try Self.sections(Swift.max((Self.flaring / section).rounded(), 1))
         var areas: [Double] = []
         areas.reserveCapacity(first + straight + flaring)
         for index in 0..<first {
@@ -78,7 +79,7 @@ extension Instrument.Trumpet {
             }
             areas.append(squares.reduce(0, +) / 8)
         }
-        areas.append(contentsOf: repeatElement(bore * bore, count: straight))
+        for _ in 0..<straight { areas.append(bore * bore) }
         for index in 0..<flaring {
             let left = Self.flaring * (1 - (Double(index) + 0.5) / Double(flaring))
             let radius = bell * Double.math.pow(mouth / (left + mouth), flare)
@@ -134,20 +135,18 @@ extension Instrument.Trumpet {
         sounding frequency: Frequency.Value<Double>,
         every interval: Time.Duration.Value<Double>,
         in air: Acoustics.Air = .room
-    ) -> Acoustics.Tube {
-        let fingering = Fingering(for: frequency)
+    ) throws(Instrument.Error) -> Acoustics.Tube {
+        let (fingering, flat) = try Fingering.played(frequency)
         let partial = Double(Int(clamping: fingering.partial))
-        let bent = Self.flat[fingering.partial] ?? (0, 0)
-        let flat = bent.open + bent.lowered * Double(Int(clamping: fingering.lowered))
         let wanted = frequency.underlying * Double.math.pow(2, -flat / 1_200)
         let wave = (2 * partial - 1) * air.speed.underlying / (4 * wanted)
         var cylinder = Swift.max(wave - 0.9, 0.05)
-        var tube = tube(cylinder: cylinder, every: interval.underlying, in: air)
+        var tube = try tube(cylinder: cylinder, every: interval.underlying, in: air)
         for _ in 0..<12 {
             guard let resonance = tube.resonance(near: Frequency.hertz(wanted)) else { break }
             let change = (resonance.underlying / wanted - 1) * wave
             cylinder = Swift.max(cylinder + change, Self.shortest)
-            tube = self.tube(cylinder: cylinder, every: interval.underlying, in: air)
+            tube = try self.tube(cylinder: cylinder, every: interval.underlying, in: air)
             if change.magnitude < 2e-5 { break }
         }
         return tube

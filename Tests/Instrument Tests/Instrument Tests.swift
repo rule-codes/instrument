@@ -178,3 +178,23 @@ extension `Instrument Tests` {
         }
     }
 }
+
+extension `Instrument Tests`.Kettledrum {
+    @Test func `Each pair is one shape at two turns: the higher first, and every ear at one tilt gets their whole between them`() {
+        let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let modes = drum.modes(heard: `Instrument Tests`.ears, below: 1_200, using: &generator)
+        var pairs = 0
+        for (first, second) in zip(modes, modes.dropFirst()) where first.decay == second.decay {
+            pairs += 1
+            #expect(first.frequency > second.frequency)
+            let (near, far) = (first.heard.map { $0.moving + $0.turning }, second.heard.map { $0.moving + $0.turning })
+            let whole = near[1] * near[1] + far[1] * far[1]
+            #expect(whole > 0)
+            #expect(abs((near[2] * near[2] + far[2] * far[2]) / whole - 1) < 1e-9)
+            #expect(abs(near[1] * second.reach - far[1] * first.reach) <= 1e-9 * (whole * (first.reach * first.reach + second.reach * second.reach)).squareRoot())
+            #expect(near[1] != near[2])
+        }
+        #expect(pairs > 20)
+    }
+}

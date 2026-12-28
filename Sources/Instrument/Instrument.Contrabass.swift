@@ -16,9 +16,10 @@ extension Instrument {
 }
 
 extension Instrument.Contrabass {
-    static let courses: [(pitch: Double, tension: Double, stiffening: Double)] = [
-        (41.2034, 310, 3.0e-4), (55.0, 300, 2.0e-4), (73.4162, 290, 1.5e-4), (97.9989, 290, 1.0e-4),
-    ]
+    static let courses = Instrument.Strung<(pitch: Double, tension: Double, stiffening: Double, shortening: Double)>(
+        [(41.2034, 310, 3.0e-4, 0.00826), (55.0, 300, 2.0e-4, 0.00790), (73.4162, 290, 1.5e-4, 0.00766)],
+        last: (97.9989, 290, 1.0e-4, 0.00750)
+    )
 
     static let reach = 0.86
     static let gap = (nut: 0.0008, rise: 0.0062, hollow: 0.0012)
@@ -29,24 +30,29 @@ extension Instrument.Contrabass {
 
     static let areas = (below: 1.114, above: 0.1114)
 
+    static let lowest = (frequency: 65.0, gain: 10.0)
+
     static let colour: [(frequency: Double, gain: Double)] = [
-        (65, 10), (103, -1), (130, 23), (146, 2), (207, 15), (233, -15), (261, 24), (293, 14), (329, 1), (369, 11),
+        (103, -1), (130, 23), (146, 2), (207, 15), (233, -15), (261, 24), (293, 14), (329, 1), (369, 11),
         (415, 12), (466, 11), (523, 26), (587, 26), (659, 4), (739, 18), (830, 1), (932, 6), (1_046, 21), (1_174, 9),
         (1_318, 14), (1_479, 26), (1_661, 26), (1_864, 26), (2_093, 26), (2_600, 16),
     ]
 
     static func coloured(_ frequency: Double) -> Double {
-        guard let first = colour.first, let last = colour.last else { return 1 }
-        var gain = frequency <= first.frequency ? first.gain : last.gain
-        for (low, high) in zip(colour, colour.dropFirst())
-        where frequency > low.frequency && frequency <= high.frequency {
-            let along = Double.math.log2(frequency / low.frequency) / Double.math.log2(high.frequency / low.frequency)
-            gain = low.gain + (high.gain - low.gain) * along
-        }
+        var low = (frequency: lowest.frequency / 2, gain: lowest.gain)
+        var high = lowest
+        for next in colour where frequency > high.frequency { (low, high) = (high, next) }
+        let along = Double.math.log2(frequency / low.frequency) / Double.math.log2(high.frequency / low.frequency)
+        let gain = low.gain + (high.gain - low.gain) * Swift.min(Swift.max(along, 0), 1)
         return Double.math.pow(10, gain / 20)
     }
 
-    public static var strings: Cardinal { Cardinal(UInt(courses.count)) }
+    static func share(at frequency: Double) -> Double {
+        let climb = Swift.min(1, Swift.max(0, Double.math.log2(frequency / 400) / Double.math.log2(650.0 / 400)))
+        return frequency < 1_300 ? (0.16 + 0.14 * climb) / 0.3 : Double.math.pow(1_300 / frequency, 2.5)
+    }
+
+    public static var strings: Cardinal { Cardinal(UInt(bitPattern: courses.all.count)) }
 
     public static var open: [Pitch] {
         [Pitch(.e, octave: 1), Pitch(.a, octave: 1), Pitch(.d, octave: 2), Pitch(.g, octave: 2)]
@@ -75,11 +81,14 @@ extension Instrument.Contrabass {
 
     static let steel = 1.17e-3 / (Double.pi * 0.43e-3 * 0.43e-3 / 4)
 
-    public func string(
-        _ course: Cardinal,
+    public func string(_ course: Cardinal, every interval: Time.Duration.Value<Double>) throws(Instrument.Error) -> Acoustics.String {
+        try string(Self.courses[course], every: interval)
+    }
+
+    func string(
+        _ course: (pitch: Double, tension: Double, stiffening: Double, shortening: Double),
         every interval: Time.Duration.Value<Double>
     ) throws(Instrument.Error) -> Acoustics.String {
-        let course = Self.courses[Swift.min(Int(clamping: course), Self.courses.endIndex - 1)]
         let length = length.underlying
         let tension = Force.newtons(course.tension)
         let density = Density.Linear.amount(course.tension / (4 * length * length * course.pitch * course.pitch))
@@ -100,21 +109,17 @@ extension Instrument.Contrabass {
             )
 
         case .fitted(let ring):
-            guard
-                let decay = Acoustics.String.Decay(
-                    low: (Frequency.hertz(course.pitch), ring.low),
-                    high: (ring.top, ring.high),
-                    tension: tension,
-                    density: density,
-                    stiffness: stiffness
-                )
-            else { throw .ringing(ring) }
             return Acoustics.String(
                 length: self.length,
                 tension: tension,
                 density: density,
                 stiffness: stiffness,
-                decay: decay,
+                decay: try ring.decay(
+                    of: Frequency.hertz(course.pitch),
+                    tension: tension,
+                    density: density,
+                    stiffness: stiffness
+                ),
                 board: board,
                 every: interval
             )
@@ -122,11 +127,8 @@ extension Instrument.Contrabass {
     }
 
     public func place(raising semitones: Double, on string: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
-        let shortening = Self.shortening[Swift.min(Int(clamping: string), Self.shortening.endIndex - 1)]
-        return Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - shortening)
+        Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - Self.courses[string].shortening)
     }
-
-    static let shortening = [0.00826, 0.00790, 0.00766, 0.00750]
 
     public func fingertip(
         at place: Space::Space.Length<Space.Physical, Double>,
@@ -165,7 +167,7 @@ extension Instrument.Contrabass {
         let clearance = Self.clearance(at: place).underlying
         let along = place.underlying
         let pull =
-            Self.courses[Int(clamping: string)].tension * clearance * (1 / along + 1 / (length.underlying - along))
+            Self.courses[string].tension * clearance * (1 / along + 1 / (length.underlying - along))
         let give =
             tip.contact.depth.underlying
             * Double.math.pow(pull / tip.contact.push.underlying, 1 / tip.contact.exponent)
@@ -181,7 +183,7 @@ extension Instrument.Contrabass {
         in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) -> [Acoustics.Resonator.Mode] {
-        var body = Instrument.Resonances(ears: Int(clamping: ears), mass: mass, upward: upward)
+        var body = Instrument.Resonances(ears: ears, mass: mass, upward: upward)
         let density = air.density.underlying
         func add(
             _ frequency: Double,
@@ -224,13 +226,11 @@ extension Instrument.Contrabass {
             let rises =
                 1 + 0.5 * Double.math.exp(-first * first) + 0.5 * Double.math.exp(-second * second)
                 + 0.5 * Double.math.exp(-third * third)
-            let climb = Swift.min(1, Swift.max(0, Double.math.log2(frequency / 400) / Double.math.log2(650.0 / 400)))
-            let share = frequency < 1_300 ? (0.16 + 0.14 * climb) / 0.3 : Double.math.pow(1_300 / frequency, 2.5)
             add(
                 frequency,
                 sharpness,
                 0.5 * rises * Double.math.pow(2, -0.25 * Swift.max(octave, 0)),
-                Self.areas.above * share
+                Self.areas.above * Self.share(at: frequency)
             )
             let draw: Double = generator.unit()
             frequency += 13 * (0.4 + 1.2 * draw)
@@ -244,10 +244,11 @@ extension Instrument.Contrabass {
         in air: Acoustics.Air = .room,
         using generator: inout some RandomNumberGenerator
     ) throws(Instrument.Error) -> Acoustics.String.Bridge {
-        Acoustics.String.Bridge(
-            strings: try Self.courses.indices.map { course throws(Instrument.Error) in
-                try string(Cardinal(UInt(course)), every: interval)
-            },
+        var strings: [Acoustics.String] = []
+        strings.reserveCapacity(Self.courses.all.count)
+        for course in Self.courses.all { strings.append(try string(course, every: interval)) }
+        return Acoustics.String.Bridge(
+            strings: strings,
             body: Acoustics.Resonator(body(heard: ears, in: air, using: &generator), every: interval)
         )
     }

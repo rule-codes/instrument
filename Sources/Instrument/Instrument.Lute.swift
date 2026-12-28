@@ -12,8 +12,8 @@ extension Instrument {
         public var rose: Rose
         public var bridge: Bridge
         public var strings: Courses
-        public var cells: Int
-        public var count: Int
+        public var cells: Cardinal
+        public var count: Cardinal
         public var loss: Double
 
         public init(
@@ -45,14 +45,11 @@ extension Instrument {
             self.rose = rose
             self.bridge = bridge
             self.strings = strings
-            self.cells = Int(bitPattern: cells)
-            self.count = Int(bitPattern: count)
+            self.cells = cells
+            self.count = count
             self.loss = loss
         }
     }
-}
-
-extension Instrument.Lute {
 }
 
 extension Instrument.Lute: Instrument.Part {
@@ -83,25 +80,26 @@ extension Instrument.Lute {
 
     public var strung: [(course: Int, pitch: Pitch, cents: Double)] {
         var strung: [(course: Int, pitch: Pitch, cents: Double)] = []
-        strung.reserveCapacity(strings.courses.reduce(0) { $0 + $1.strings.count })
+        strung.reserveCapacity(strings.courses.reduce(0) { $0 &+ $1.strings.count })
         for (course, entry) in strings.courses.enumerated() {
             for string in entry.strings {
-                strung.append((course: course, pitch: entry.pitch.transposed(by: Integer(string.above)), cents: string.cents))
+                strung.append((course: course, pitch: entry.pitch.transposed(by: string.above), cents: string.cents))
             }
         }
         return strung
     }
 
-    func strung(at index: Int) -> (pitch: Pitch, cents: Double) {
-        var remaining = Swift.min(index, strings.courses.reduce(0) { $0 + $1.strings.count } - 1)
-        var course = 0
-        while remaining >= strings.courses[course].strings.count {
-            remaining -= strings.courses[course].strings.count
-            course += 1
+    func strung(at index: Cardinal) -> (pitch: Pitch, cents: Double)? {
+        var before = Cardinal.zero
+        var last: (pitch: Pitch, string: Instrument.Course.String)?
+        search: for entry in strings.courses {
+            for string in entry.strings {
+                last = (entry.pitch, string)
+                if before >= index { break search }
+                before += .one
+            }
         }
-        let entry = strings.courses[course]
-        let string = entry.strings[remaining]
-        return (entry.pitch.transposed(by: Integer(string.above)), string.cents)
+        return last.map { ($0.pitch.transposed(by: $0.string.above), $0.string.cents) }
     }
 
     static let gut = (density: 1_320.0, stiffness: 6e9)
@@ -113,7 +111,7 @@ extension Instrument.Lute {
     static var reach: Double { 0.60 * (1 - Double.math.pow(2, -8.0 / 12)) }
     static let gap = (nut: 0.0006, rise: 0.0022)
 
-    static let shortening = [0.00942, 0.00694, 0.00572, 0.00517, 0.00506, 0.00505]
+    static let shortening = Instrument.Strung([0.00942, 0.00694, 0.00572, 0.00517, 0.00506], last: 0.00505)
 
     public static func clearance(at place: Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double> {
         Space.Physical.metres(gap.nut + gap.rise * Swift.min(place.underlying / reach, 1))
@@ -136,9 +134,18 @@ extension Instrument.Lute {
         every interval: Time.Duration.Value<Double>,
         tuned tuning: Pitch.Tuning = .standard
     ) throws(Instrument.Error) -> Acoustics.String {
-        let string = strung(at: Int(clamping: index))
+        guard let string = strung(at: index) else { throw .missing }
+        return try self.string(string.pitch, cents: string.cents, every: interval, tuned: tuning)
+    }
+
+    func string(
+        _ pitch: Pitch,
+        cents: Double,
+        every interval: Time.Duration.Value<Double>,
+        tuned tuning: Pitch.Tuning
+    ) throws(Instrument.Error) -> Acoustics.String {
         let length = length.underlying
-        let pitch = string.pitch.frequency(in: tuning).underlying * Double.math.pow(2, string.cents / 1_200)
+        let pitch = pitch.frequency(in: tuning).underlying * Double.math.pow(2, cents / 1_200)
         let pull = strings.tension.underlying
         let wavenumber = Double.pi / length
         let angular = 2 * Double.pi * pitch
@@ -168,21 +175,17 @@ extension Instrument.Lute {
             )
 
         case .fitted(let ring):
-            guard
-                let decay = Acoustics.String.Decay(
-                    low: (Frequency.hertz(pitch), ring.low),
-                    high: (ring.top, ring.high),
-                    tension: tension,
-                    density: linear,
-                    stiffness: bending
-                )
-            else { throw .ringing(ring) }
             return Acoustics.String(
                 length: self.length,
                 tension: tension,
                 density: linear,
                 stiffness: bending,
-                decay: decay,
+                decay: try ring.decay(
+                    of: Frequency.hertz(pitch),
+                    tension: tension,
+                    density: linear,
+                    stiffness: bending
+                ),
                 board: board,
                 every: interval
             )
@@ -190,8 +193,7 @@ extension Instrument.Lute {
     }
 
     public func place(raising semitones: Double, on course: Cardinal) -> Space::Space.Length<Space.Physical, Double> {
-        let shortening = Self.shortening[Swift.min(Int(clamping: course), Self.shortening.endIndex - 1)]
-        return Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - shortening)
+        Space.Physical.metres(length.underlying * (1 - Double.math.pow(2, -semitones / 12)) - Self.shortening[course])
     }
 
     public func fingertip(
@@ -249,7 +251,7 @@ extension Instrument.Lute {
         in cache: File.Cache? = Instrument.Resonance.cache,
         air: Acoustics.Air = .room
     ) throws(Instrument.Error) -> Instrument.Resonance {
-        try Instrument.Resonance(assembly, cells: Cardinal(UInt(cells)), count: Cardinal(UInt(count)), loss: loss, air: air, cache: cache)
+        try Instrument.Resonance(assembly, cells: cells, count: count, loss: loss, air: air, cache: cache)
     }
 
     public func sounding(
@@ -259,10 +261,11 @@ extension Instrument.Lute {
         tuned tuning: Pitch.Tuning = .standard
     ) throws(Instrument.Error) -> Acoustics.String.Bridge {
         let strung = strung
+        var strings: [Acoustics.String] = []
+        strings.reserveCapacity(strung.count)
+        for one in strung { strings.append(try string(one.pitch, cents: one.cents, every: interval, tuned: tuning)) }
         return Acoustics.String.Bridge(
-            strings: try strung.indices.map { course throws(Instrument.Error) in
-                try string(Cardinal(UInt(course)), every: interval, tuned: tuning)
-            },
+            strings: strings,
             body: try resonance.resonator(strung: strung.map(\.course), heard: directions, every: interval)
         )
     }

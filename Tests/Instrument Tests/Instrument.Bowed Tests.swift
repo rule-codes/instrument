@@ -1,7 +1,8 @@
 import Foundation
-import Instrument
 import Signal
 import Testing
+
+@testable import Instrument
 
 extension `Instrument Tests` {
     @Suite struct Bowed {}
@@ -357,5 +358,53 @@ extension `Instrument Tests`.Bowed {
     @Test func `A cello's four strings are tuned, fingered on its board and sound through its body`() {
         #expect(Instrument.Cello.strings == 4)
         Self.held(Instrument.Cello(), strings: Instrument.Cello.strings)
+    }
+}
+
+extension `Instrument Tests`.Bowed {
+    @Test func `The strength of a body's modes is one bump at its hill, which falls off above`() {
+        let fiddle = Instrument.Violin().fiddle
+        #expect(abs(fiddle.strength(at: 20) - 0.5) < 1e-6)
+        #expect(abs(fiddle.strength(at: 2_500) - 1.25) < 1e-12)
+        #expect(abs(fiddle.strength(at: 10_000) - 0.0625) < 1e-4)
+    }
+
+    @Test func `The wound strings twist as they were measured, and the steel E as a solid wire`() throws {
+        let every = Time.Duration.seconds(Self.interval)
+        let violin = Instrument.Violin()
+        for course in 0..<3 as Range<UInt> {
+            let string = violin.string(Cardinal(course), every: every)
+            let twist = try #require(string.twist)
+            #expect(twist.speed == 1_060)
+            #expect(abs(twist.impedance / violin.impedance(of: Cardinal(course)) - 3.27) < 1e-9)
+        }
+        let steel = violin.string(3, every: every)
+        let twist = try #require(steel.twist)
+        #expect(abs(twist.speed.underlying - 3_090) < 10)
+        #expect(twist.inertia.underlying == steel.density.underlying / 2)
+    }
+
+    @Test func `The wound strings lose as nylon does and the E as steel does`() {
+        let every = Time.Duration.seconds(Self.interval)
+        let violin = Instrument.Violin()
+        for (course, losses) in [(0, Acoustics.String.Losses.nylon(diameter: 0.0008)), (3, .steel(diameter: 0.00026))] {
+            let string = violin.string(Cardinal(UInt(course)), every: every)
+            let same = Acoustics.String(
+                length: string.length,
+                tension: string.tension,
+                density: string.density,
+                stiffness: string.stiffness,
+                losses: losses,
+                every: every
+            )
+            #expect(string.decay(at: 100) == same.decay(at: 100))
+        }
+    }
+
+    @Test func `The same seed pulls each mode of a body up or down the same way`() {
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let modes = Instrument.Violin().body(heard: 1, using: &generator).prefix(6)
+        let down = modes.map { $0.driven.map { $0 < 0 } }
+        #expect(down == [[false, true], [false, false], [true, false], [true, false], [true, false], [true, false]])
     }
 }

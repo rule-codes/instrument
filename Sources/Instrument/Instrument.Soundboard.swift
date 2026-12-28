@@ -23,6 +23,6 @@ extension Instrument.Soundboard {
 }
 
 extension Instrument.Soundboard: Instrument.Part {
-    public var body: Never { fatalError("a soundboard lays itself") }
+    public var body: Instrument.Empty { Instrument.Empty() }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.soundboard = self }
 }

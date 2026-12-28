@@ -20,6 +20,6 @@ extension Instrument.Bridge {
 }
 
 extension Instrument.Bridge: Instrument.Part {
-    public var body: Never { fatalError("a bridge lays itself") }
+    public var body: Instrument.Empty { Instrument.Empty() }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.bridge = self }
 }

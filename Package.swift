@@ -72,6 +72,7 @@ let package = Package(
                 .target(name: "Instrument"),
                 .target(name: "Instrument Kettledrum"),
                 .target(name: "Instrument Trumpet"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Rational", package: "rational"),

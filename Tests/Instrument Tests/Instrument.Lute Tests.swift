@@ -1,7 +1,9 @@
+import Byte
 import File_Cache
 import Foundation
-import Instrument
 import Testing
+
+@testable import Instrument
 
 extension `Instrument Tests` {
     @Suite struct Lute {}
@@ -220,5 +222,285 @@ extension `Instrument Tests`.Lute {
 
     @Test func `The default cache of bodies is a folder of this library`() {
         #expect(Instrument.Resonance.cache != nil)
+    }
+}
+
+extension `Instrument Tests`.Lute {
+    static let small = Instrument.Lute(cells: 3, count: 8)
+
+    static func bytes(_ words: [UInt64]) -> [UInt8] {
+        words.flatMap { word in (0..<8).map { UInt8(truncatingIfNeeded: word >> (8 * $0)) } }
+    }
+
+    static func sizes(_ path: String) throws -> [Int] {
+        try FileManager.default.contentsOfDirectory(atPath: path).map {
+            try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent($0)).count
+        }
+    }
+
+    static func rewrite(_ path: String, holding count: Int, as words: [UInt64]) throws -> Int {
+        var rewritten = 0
+        for name in try FileManager.default.contentsOfDirectory(atPath: path) {
+            let file = URL(fileURLWithPath: path).appendingPathComponent(name)
+            let entry = [UInt8](try Data(contentsOf: file))
+            guard entry.count == count else { continue }
+            let payload = bytes(words)
+            var (low, high) = (1, 0)
+            for byte in payload {
+                low = (low + Int(byte)) % 65_521
+                high = (high + low) % 65_521
+            }
+            let head = Array(entry[0..<48]) + bytes([UInt64(payload.count), UInt64(high << 16 | low)])
+            try Data(head + payload).write(to: file)
+            rewritten += 1
+        }
+        return rewritten
+    }
+
+    @Test(
+        .timeLimit(.minutes(5)),
+        arguments: [
+            [2, Double.nan.bitPattern, Double.nan.bitPattern],
+            [2, (-1.0).bitPattern, 0.0.bitPattern],
+            [2, 1e300.bitPattern, 6.0.bitPattern],
+            [2, 0.0.bitPattern, 0.0.bitPattern],
+            [2, 8.0.bitPattern, (-1.0).bitPattern],
+            [7],
+            [],
+        ] as [[UInt64]]
+    )
+    func `A kept body that does not hold what was asked is computed again`(words: [UInt64]) throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let first = try Self.small.resonance(in: cache)
+        let size = try #require(try Self.sizes(path).first)
+        #expect(try Self.rewrite(path, holding: size, as: words) == 1)
+        let again = try Self.small.resonance(in: cache)
+        #expect(again.computed)
+        #expect(again.modes == first.modes)
+    }
+
+    static func words(_ path: String) throws -> [UInt64] {
+        let name = try #require(try FileManager.default.contentsOfDirectory(atPath: path).first)
+        let payload = [UInt8](try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent(name)))[64...]
+        return stride(from: payload.startIndex, to: payload.endIndex, by: 8).map { start in
+            payload[start..<(start + 8)].reversed().reduce(0) { $0 << 8 | UInt64($1) }
+        }
+    }
+
+    @Test(.timeLimit(.minutes(5)))
+    func `A kept body cut short, or with a word too many, is computed again`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let first = try Self.small.resonance(in: cache)
+        let whole = try Self.words(path)
+        let reach = first.reach.count * 2 * (1 + first.modes.count)
+        var narrow = [UInt64](whole.dropLast())
+        narrow[whole.endIndex - (1 + first.modes.count)] -= 1
+        for words in [
+            [UInt64](whole.prefix(3)), [UInt64](whole.dropLast(reach + 1)), [UInt64](whole.dropLast(reach)),
+            [UInt64](whole.dropLast()), whole + [0], narrow,
+        ] {
+            #expect(try Self.rewrite(path, holding: 64 + 8 * whole.count, as: words) == 1)
+            #expect(try Self.small.resonance(in: cache).computed)
+            #expect(try Self.words(path) == whole)
+        }
+        let kept = try Self.small.resonance(in: cache)
+        #expect(!kept.computed && kept.modes == first.modes)
+    }
+
+    @Test(.timeLimit(.minutes(5)))
+    func `Kept sound that does not hold a number for every mode and direction is computed again`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let first = try Self.small.resonance(in: cache)
+        let modes = try #require(try Self.sizes(path).first)
+        let sent = try first.radiated(toward: Instrument.Lute.listener)
+        let numbers = UInt64(4 * first.modes.count)
+        for count in [0, 1, numbers - 1, numbers + 1] {
+            let held = try #require(try Self.sizes(path).first { $0 != modes })
+            let words = [count] + (0..<count).map { _ in 1.0.bitPattern }
+            #expect(try Self.rewrite(path, holding: held, as: words) == 1)
+            let kept = try Self.small.resonance(in: cache)
+            #expect(!kept.computed)
+            let again = try kept.radiated(toward: Instrument.Lute.listener)
+            #expect(again.map { $0.map(\.real) } == sent.map { $0.map(\.real) })
+        }
+    }
+
+    @Test(arguments: [6, -1, Int.max])
+    func `A string on a course the lute does not have is refused`(course: Int) throws {
+        let every = Time.Duration.seconds(Self.interval)
+        #expect(throws: Instrument.Error.course(course)) {
+            try Self.resonance.resonator(strung: [0, course], heard: [], every: every)
+        }
+        #expect(try Self.resonance.resonator(strung: [5], heard: [], every: every).ports == 2)
+    }
+
+    @Test func `Strings are counted from the lowest course, the last stands for any past it, and a bare lute has none`() throws {
+        let every = Time.Duration.seconds(Self.interval)
+        let lute = Instrument.Lute()
+        for (index, one) in lute.strung.enumerated() {
+            let wanted = one.pitch.frequency().underlying * pow(2, one.cents / 1_200)
+            let frequency = try lute.string(Cardinal(UInt(index)), every: every).frequency.underlying
+            #expect(abs(1_200 * log2(frequency / wanted)) < 1, "string \(index): \(frequency) Hz against \(wanted)")
+        }
+        let last = try lute.string(10, every: every)
+        #expect(try lute.string(11, every: every).density == last.density)
+        #expect(try lute.string(.max, every: every).density == last.density)
+        let silent = Instrument.Course(Pitch(.g, octave: 2), strings: [])
+        for courses in [[], [silent]] {
+            let bare = Instrument.Lute(strings: Instrument.Courses(courses, tension: 29))
+            #expect(throws: Instrument.Error.missing) { try bare.string(0, every: every) }
+        }
+        let gapped = Instrument.Lute(
+            strings: Instrument.Courses([silent, Instrument.Course(Pitch(.a, octave: 3))], tension: 29)
+        )
+        #expect(abs(try gapped.string(0, every: every).frequency.underlying - 220) < 0.1)
+    }
+
+    @Test func `A string's octave and a body's fineness are kept as given, however large`() {
+        #expect(Instrument.Course.String(above: UInt64.max).above == Integer(UInt64.max))
+        #expect(Instrument.Lute(cells: .max, count: .max).cells == .max)
+        #expect(Instrument.Lute(cells: .max, count: .max).count == .max)
+    }
+
+    @Test func `More modes than a body can have are refused`() {
+        #expect(throws: Instrument.Error.shell(.count)) { try Instrument.Lute(cells: 3, count: .max).resonance(in: nil) }
+    }
+
+    @Test func `A part that lays itself has an empty body, which lays nothing`() {
+        let lute = Instrument.Lute()
+        let bodies = [
+            lute.bowl.body, lute.soundboard.body, lute.bars.body, lute.rose.body, lute.bridge.body, lute.strings.body,
+            Instrument.Empty().body,
+        ]
+        for body in bodies { #expect(body.assembly == Instrument.Assembly()) }
+        #expect(lute.body.body.assembly == Instrument.Assembly())
+    }
+}
+
+extension `Instrument Tests`.Lute {
+    static func refusal(of make: () throws(Instrument.Error) -> Instrument.Resonance) -> Instrument.Error? {
+        do throws(Instrument.Error) {
+            _ = try make()
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    @Test func `A body that cannot be made says which part refuses it`() {
+        let nothing = Self.refusal { () throws(Instrument.Error) in
+            try Instrument.Resonance(Instrument.Assembly(), cells: 3, count: 8, loss: 0.03, cache: nil)
+        }
+        #expect(nothing == .missing)
+        let open = Instrument.Lute(bowl: Instrument.Bowl(outline: [], centre: Point(x: 0, y: 0), depth: 0.1), cells: 3, count: 8)
+        #expect(Self.refusal { () throws(Instrument.Error) in try open.resonance(in: nil) } == .mesh(.openOutline))
+        let closed = Instrument.Lute(rose: Instrument.Rose(radius: 0), cells: 3, count: 8)
+        guard case .cavity = Self.refusal(of: { () throws(Instrument.Error) in try closed.resonance(in: nil) }) else {
+            Issue.record("a rose without an opening was taken")
+            return
+        }
+    }
+
+    @Test(.timeLimit(.minutes(5)))
+    func `A body that cannot be kept is still made and heard`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        try Data().write(to: URL(fileURLWithPath: path))
+        let cache = File.Cache(try File.Directory(validating: path + "/bodies"))
+        let made = try Self.small.resonance(in: cache)
+        #expect(made.computed)
+        #expect(try Self.small.resonance(in: cache).computed)
+        #expect(try made.radiated(toward: Instrument.Lute.listener).count == 2)
+    }
+
+    @Test func `A single course pulls at the middle of the bridge, and one beside the bowl drives nothing`() throws {
+        func reach(_ courses: Int, spread: Double) throws -> [(up: [Double], across: [Double])] {
+            let one = Instrument.Course(Pitch(.g, octave: 3))
+            let lute = Instrument.Lute(
+                bridge: Instrument.Bridge(spread: Space.Physical.metres(spread)),
+                strings: Instrument.Courses([Instrument.Course](repeating: one, count: courses), tension: 29),
+                cells: 3,
+                count: 8
+            )
+            return try lute.resonance(in: nil).reach
+        }
+        let single = try reach(1, spread: 0.072)
+        let three = try reach(3, spread: 0.072)
+        #expect(single.count == 1 && three.count == 3)
+        #expect(single[0].up == three[1].up && single[0].up != three[0].up)
+        let wide = try reach(3, spread: 2)
+        #expect(wide[0].up == [Double](repeating: 0, count: 8) && wide[2].up == wide[0].up)
+        #expect(wide[1].up == single[0].up)
+    }
+
+    @Test func `A reader gives whole words alone, and a list only when all of it is there`() {
+        let bytes = Self.bytes([2, 0, 0]).map { Byte(bitPattern: $0) }
+        var short = Instrument.Resonance.Reader(bytes: [Byte](bytes.prefix(7)))
+        #expect(short.number() == nil && short.doubles() == nil && short.offset == 0)
+        var cut = Instrument.Resonance.Reader(bytes: [Byte](bytes.dropLast()))
+        #expect(cut.doubles() == nil)
+        var whole = Instrument.Resonance.Reader(bytes: bytes)
+        #expect(whole.doubles() == [0, 0] && whole.offset == 24)
+        #expect(whole.number() == nil)
+    }
+}
+
+extension `Instrument Tests`.Lute {
+    @Test func `A share of the body is counted from its tail to its neck`() {
+        let bowl = Instrument.Bowl.gamut
+        #expect(bowl.along(0) == -0.18 && abs(bowl.along(1) - 0.252) < 1e-15 && abs(bowl.along(0.5) - 0.036) < 1e-15)
+    }
+
+    @Test func `The top is the flat side of the body, open at the rose`() throws {
+        let rose = Instrument.Rose()
+        let hull = try Instrument.Resonance.hull(.gamut, rose: rose, cells: 4)
+        #expect(!hull.top.isEmpty && hull.top.count < hull.surface.faces.count)
+        for face in hull.top {
+            #expect(face.vertices.count == 4 && face.corners.allSatisfy { $0.z == 0 })
+            let x = face.corners.map(\.x).reduce(0, +) / 4 - Instrument.Bowl.gamut.along(rose.at)
+            let y = face.corners.map(\.y).reduce(0, +) / 4
+            #expect(x * x + y * y >= rose.radius.underlying * rose.radius.underlying)
+        }
+    }
+
+    @Test func `A place on a face's edge belongs to it, rounding included`() {
+        let edge = 1 + 1e-9
+        #expect(Instrument.Resonance.holds(edge, -edge) && Instrument.Resonance.holds(0, 0))
+        #expect(!Instrument.Resonance.holds(edge.nextUp, 0) && !Instrument.Resonance.holds(0, -edge.nextUp))
+    }
+
+    @Test func `The bars under the top change how the body sounds`() throws {
+        let bare = Instrument.Lute(bars: Instrument.Bars(at: []), cells: 3, count: 8)
+        #expect(try bare.resonance(in: nil).modes != Self.small.resonance(in: nil).modes)
+    }
+
+    @Test(.timeLimit(.minutes(5)))
+    func `The sound sent to each set of directions is kept apart`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let resonance = try Self.small.resonance(in: cache)
+        let (front, side) = (Vector<3, Double>(x: 0, y: 0, z: 1), Vector<3, Double>(x: 1, y: 0, z: 0))
+        let first = try resonance.radiated(toward: [front])
+        let second = try resonance.radiated(toward: [side])
+        #expect(try Self.sizes(path).count { $0 == 64 + 8 * (1 + 2 * resonance.modes.count) } == 2)
+        #expect(first[0].map(\.imaginary) != second[0].map(\.imaginary))
+        #expect(try resonance.radiated(toward: [front])[0].map(\.imaginary) == first[0].map(\.imaginary))
+    }
+
+    @Test func `A lute sounds every string it has, in order`() throws {
+        let every = Time.Duration.seconds(Self.interval)
+        let lute = Self.small
+        let whole = try lute.sounding(on: try lute.resonance(in: nil), every: every)
+        #expect(whole.strings.count == 11)
+        for (index, string) in whole.strings.enumerated() {
+            #expect(try lute.string(Cardinal(UInt(index)), every: every).density == string.density)
+        }
     }
 }

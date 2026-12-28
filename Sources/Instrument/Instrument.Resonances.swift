@@ -8,8 +8,8 @@ extension Instrument {
         let upward: Double
         var modes: [Acoustics.Resonator.Mode] = []
 
-        init(ears: Int, mass: Mass.Value<Double>, upward: Double) {
-            self.ears = ears
+        init(ears: Cardinal, mass: Mass.Value<Double>, upward: Double) {
+            self.ears = Swift.max(Int(clamping: ears), 0)
             self.mass = mass
             self.upward = upward
         }

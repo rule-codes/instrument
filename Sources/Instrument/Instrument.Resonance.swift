@@ -33,7 +33,7 @@ extension Instrument {
             self.air = air
             self.cache = cache
             self.key = cache == nil ? [] : Self.key(assembly, cells: cells, count: count, loss: loss, air: air)
-            if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes) {
+            if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes, count: count) {
                 self.modes = kept.modes
                 self.reach = kept.reach
                 self.computed = false
@@ -66,7 +66,7 @@ extension Instrument.Resonance {
                 let pieces = 12
                 return (0..<pieces).map { index in
                     let (a, b) = (Double(index) / Double(pieces), Double(index + 1) / Double(pieces))
-                    let off = Swift.abs(a + b - 1)
+                    let off = (a + b - 1).magnitude
                     let height =
                         bars.ends.underlying + (bars.middle.underlying - bars.ends.underlying) * (1 - off * off)
                     return Acoustics.Shell.Bar(
@@ -95,45 +95,45 @@ extension Instrument.Resonance {
         )
     }
 
+    static let sides: [(xi: Double, eta: Double)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+
+    static let edge = 1 + 1e-9
+
+    static func holds(_ xi: Double, _ eta: Double) -> Bool {
+        xi.magnitude <= edge
+            && eta.magnitude <= edge
+    }
+
     static func reach(
         of modes: Acoustics.Cavity.Coupling,
         at place: (x: Double, y: Double),
-        on faces: [[Int]],
-        points: [Point<3, Double>],
+        on faces: [(vertices: [Index<Point<3, Double>>], corners: [Point<3, Double>])],
         along direction: Vector<3, Double>
     ) -> [Double] {
-        for face in faces where face.count == 4 {
-            let c = face.map { points[$0] }
+        for face in faces where face.vertices.count == 4 {
             var (xi, eta) = (0.0, 0.0)
             for _ in 0..<20 {
-                let n = [(1 - xi) * (1 - eta), (1 + xi) * (1 - eta), (1 + xi) * (1 + eta), (1 - xi) * (1 + eta)].map {
-                    $0 / 4
-                }
-                let dxi = [-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)].map { $0 / 4 }
-                let deta = [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi].map { $0 / 4 }
                 var (fx, fy, a, b, cc, d) = (-place.x, -place.y, 0.0, 0.0, 0.0, 0.0)
-                for k in (0..<4) {
-                    fx += n[k] * c[k].x
-                    fy += n[k] * c[k].y
-                    a += dxi[k] * c[k].x
-                    b += deta[k] * c[k].x
-                    cc += dxi[k] * c[k].y
-                    d += deta[k] * c[k].y
+                for (corner, side) in zip(face.corners, Self.sides) {
+                    let n = (1 + side.xi * xi) * (1 + side.eta * eta) / 4
+                    let dxi = side.xi * (1 + side.eta * eta) / 4
+                    let deta = side.eta * (1 + side.xi * xi) / 4
+                    fx += n * corner.x
+                    fy += n * corner.y
+                    a += dxi * corner.x
+                    b += deta * corner.x
+                    cc += dxi * corner.y
+                    d += deta * corner.y
                 }
                 let det = a * d - b * cc
-                guard det != 0 else { break }
                 xi -= (d * fx - b * fy) / det
                 eta -= (-cc * fx + a * fy) / det
             }
-            guard Swift.abs(xi) <= 1 + 1e-9, Swift.abs(eta) <= 1 + 1e-9 else { continue }
-            let n = [(1 - xi) * (1 - eta), (1 + xi) * (1 - eta), (1 + xi) * (1 + eta), (1 - xi) * (1 + eta)].map {
-                $0 / 4
-            }
+            guard Self.holds(xi, eta) else { continue }
             var sum = [Double](repeating: 0, count: modes.count)
-            for (weight, vertex) in zip(n, face) {
-                for (index, value) in modes.reach(at: Index(_unchecked: Ordinal(UInt(vertex))), along: direction).enumerated() {
-                    sum[index] += weight * value
-                }
+            for (vertex, side) in zip(face.vertices, Self.sides) {
+                let weight = (1 + side.xi * xi) * (1 + side.eta * eta) / 4
+                sum = zip(sum, modes.reach(at: vertex, along: direction)).map { $0 + weight * $1 }
             }
             return sum
         }
@@ -147,22 +147,42 @@ extension Instrument.Resonance {
     ) throws(Instrument.Error) -> Acoustics.Resonator {
         let density = air.density.underlying
         let sent = try radiated(toward: directions)
-        let resonances = modes.indices.map { index -> Acoustics.Resonator.Mode in
-            let mode = modes[index]
-            return Acoustics.Resonator.Mode(
+        var pulls: [[Double]] = []
+        pulls.reserveCapacity(strung.count)
+        for course in strung {
+            guard course >= 0, let pull = reach.dropFirst(course).first else { throw .course(course) }
+            pulls.append(pull.up)
+            pulls.append(pull.across)
+        }
+        var resonances = modes.map { mode in
+            var resonance = Acoustics.Resonator.Mode(
                 frequency: mode.frequency,
                 decay: Decay.amount(Double.pi * mode.frequency.underlying * mode.loss),
                 mass: mode.mass,
-                reach: 0,
-                driven: strung.flatMap { course in [reach[course].up[index], reach[course].across[index]] },
-                heard: sent.map { toward in
-                    let volume = toward[index]
-                    return .init(
-                        moving: density * volume.real / (4 * Double.pi),
-                        turning: -density * volume.imaginary / (4 * Double.pi)
+                reach: 0
+            )
+            resonance.driven.reserveCapacity(pulls.count)
+            resonance.heard.reserveCapacity(sent.count)
+            return resonance
+        }
+        for pull in pulls {
+            var values = pull.makeIterator()
+            for index in resonances.indices {
+                if let value = values.next() { resonances[index].driven.append(value) }
+            }
+        }
+        for toward in sent {
+            var volumes = toward.makeIterator()
+            for index in resonances.indices {
+                if let volume = volumes.next() {
+                    resonances[index].heard.append(
+                        .init(
+                            moving: density * volume.real / (4 * Double.pi),
+                            turning: -density * volume.imaginary / (4 * Double.pi)
+                        )
                     )
                 }
-            )
+            }
         }
         return Acoustics.Resonator(resonances.filter { $0.mass.underlying > 0 }, every: interval)
     }
@@ -212,10 +232,12 @@ extension Instrument.Resonance {
         return bytes
     }
 
-    static func decode(_ bytes: [Byte]) -> (modes: [Mode], reach: [(up: [Double], across: [Double])])? {
+    static func decode(_ bytes: [Byte], count: Cardinal) -> (modes: [Mode], reach: [(up: [Double], across: [Double])])? {
         var reader = Reader(bytes: bytes)
-        guard reader.number() == 2, let modeCount = reader.double(), let courseCount = reader.double() else { return nil }
-        let (modes, courses) = (Int(modeCount), Int(courseCount))
+        guard reader.number() == 2,
+            let modes = reader.double().flatMap({ UInt(exactly: $0) }), Cardinal(modes) == count,
+            let courses = reader.double().flatMap({ UInt(exactly: $0) })
+        else { return nil }
         var kept: [Mode] = []
         for _ in 0..<modes {
             guard reader.number() == 3, let frequency = reader.double(), let mass = reader.double(),
@@ -232,31 +254,36 @@ extension Instrument.Resonance {
         }
         var reach: [(up: [Double], across: [Double])] = []
         for _ in 0..<courses {
-            guard let up = reader.doubles(), let across = reader.doubles() else { return nil }
+            guard let up = reader.doubles(), up.count == kept.count,
+                let across = reader.doubles(), across.count == kept.count
+            else { return nil }
             reach.append((up, across))
         }
         guard reader.offset == bytes.count else { return nil }
         return (kept, reach)
     }
 
+    func sent(_ numbers: [Double], toward count: Int) -> [[(real: Double, imaginary: Double)]]? {
+        var numbers = numbers.makeIterator()
+        var sent: [[(real: Double, imaginary: Double)]] = []
+        sent.reserveCapacity(count)
+        for _ in 0..<count {
+            var toward: [(real: Double, imaginary: Double)] = []
+            toward.reserveCapacity(modes.count)
+            for _ in modes {
+                guard let real = numbers.next(), let imaginary = numbers.next() else { return nil }
+                toward.append((real, imaginary))
+            }
+            sent.append(toward)
+        }
+        return numbers.next() == nil ? sent : nil
+    }
+
     public func radiated(toward directions: [Vector<3, Double>]) throws(Instrument.Error) -> [[(real: Double, imaginary: Double)]] {
         let slot = cache == nil ? nil : Self.entry(key, Self.part(toward: directions))
         if let cache, let slot, let bytes = cache.bytes(for: slot) {
             var reader = Reader(bytes: bytes)
-            var kept: [[(real: Double, imaginary: Double)]] = []
-            var whole = reader.doubles().flatMap { $0.count == directions.count * modes.count * 2 ? $0 : nil }
-            if let numbers = whole {
-                for toward in 0..<directions.count {
-                    kept.append(
-                        (0..<modes.count).map { mode in
-                            let at = 2 * (toward * modes.count + mode)
-                            return (numbers[at], numbers[at + 1])
-                        }
-                    )
-                }
-                return kept
-            }
-            whole = nil
+            if let kept = reader.doubles().flatMap({ sent($0, toward: directions.count) }) { return kept }
         }
         let made: Acoustics.Cavity.Coupling =
             if let coupling {
@@ -277,6 +304,37 @@ extension Instrument.Resonance {
 }
 
 extension Instrument.Resonance {
+    static func hull(
+        _ bowl: Instrument.Bowl,
+        rose: Instrument.Rose,
+        cells: Cardinal
+    ) throws(Mesh<Point<3, Double>>.Error) -> (volume: Mesh<Point<3, Double>>.Volume, top: [(vertices: [Index<Point<3, Double>>], corners: [Point<3, Double>])], surface: Mesh<Point<3, Double>>) {
+        let volume = try Mesh<Point<3, Double>>.Volume(
+            under: bowl.curve,
+            around: bowl.centre,
+            depth: bowl.depth.underlying,
+            cells: cells
+        )
+        let boundary = volume.boundary
+        let centre = (x: bowl.along(rose.at), radius: rose.radius.underlying)
+        var top: [Polygon<Index<Point<3, Double>>>] = []
+        var places: [(vertices: [Index<Point<3, Double>>], corners: [Point<3, Double>])] = []
+        var under: [Polygon<Index<Point<3, Double>>>] = []
+        for (place, face) in boundary.faces.enumerated() {
+            let at = try boundary.polygon(at: Index(Ordinal(UInt(bitPattern: place)))).vertices
+            if at.allSatisfy({ $0.z.magnitude < 1e-12 }) {
+                let x = at.lazy.map(\.x).reduce(0, +) / Double(at.count) - centre.x
+                let y = at.lazy.map(\.y).reduce(0, +) / Double(at.count)
+                if x * x + y * y >= centre.radius * centre.radius {
+                    top.append(face)
+                    places.append((face.vertices, at))
+                }
+            } else {
+                under.append(face)
+            }
+        }
+        return (volume, places, try Mesh(vertices: volume.vertices, faces: top + under))
+    }
 
     static func compute(
         _ assembly: Instrument.Assembly,
@@ -292,40 +350,23 @@ extension Instrument.Resonance {
             let bridge = assembly.bridge,
             let courses = assembly.courses
         else { throw .missing }
-        let volume: Mesh<Point<3, Double>>.Volume
+        let hull: (volume: Mesh<Point<3, Double>>.Volume, top: [(vertices: [Index<Point<3, Double>>], corners: [Point<3, Double>])], surface: Mesh<Point<3, Double>>)
         do throws(Mesh<Point<3, Double>>.Error) {
-            volume = try Mesh<Point<3, Double>>.Volume(
-                under: bowl.curve,
-                around: bowl.centre,
-                depth: bowl.depth.underlying,
-                cells: cells
-            )
+            hull = try Self.hull(bowl, rose: rose, cells: cells)
         } catch {
             throw .mesh(error)
         }
+        let (volume, top, surface) = hull
         let points = volume.vertices
         let cavity = Acoustics.Cavity(
             vertices: points,
             cells: volume.cells.map { cell in cell.corners.map { Int(bitPattern: $0) } }
         )
-        let centre = (x: bowl.along(rose.at), radius: rose.radius.underlying)
-        var top: [[Int]] = []
-        var under: [[Int]] = []
-        for face in volume.boundary.faces {
-            let corners = face.vertices.map { Int(bitPattern: $0) }
-            let at = corners.map { points[$0] }
-            if at.allSatisfy({ Swift.abs($0.z) < 1e-12 }) {
-                let x = at.lazy.map(\.x).reduce(0, +) / Double(at.count) - centre.x
-                let y = at.lazy.map(\.y).reduce(0, +) / Double(at.count)
-                if x * x + y * y >= centre.radius * centre.radius { top.append(corners) }
-            } else {
-                under.append(corners)
-            }
-        }
-        let faces = top + under
+        let faces = surface.faces.map { $0.vertices.map { Int(bitPattern: $0) } }
         let neck = bowl.extent.neck - bowl.block.underlying
         let used = Set(faces.flatMap { $0 })
-        let held = points.indices.filter { points[$0].x > neck && used.contains($0) }
+        var held: [Int: Acoustics.Shell.Hold] = [:]
+        for (index, point) in points.enumerated() where point.x > neck && used.contains(index) { held[index] = .clamped }
         let spruce = Acoustics.Plate.Material(board.wood, cut: .quarter)
         var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:]
         var materials: [Int: Acoustics.Plate.Material] = [:]
@@ -333,31 +374,19 @@ extension Instrument.Resonance {
             thicknesses[index] = board.thickness
             materials[index] = spruce
         }
-        let shell: Acoustics.Shell
+        let shell = Acoustics.Shell(
+            mesh: surface,
+            thickness: bowl.ribs,
+            material: Acoustics.Plate.Material(bowl.wood, cut: .quarter),
+            grain: Vector(x: 1, y: 0, z: 0),
+            thicknesses: thicknesses,
+            materials: materials,
+            bars: Self.bars(assembly.bars, on: bowl) + [Self.bar(bridge, on: bowl)],
+            held: held
+        )
         let walls: Acoustics.Shell.Modes
-        var polygons: [Polygon<Index<Point<3, Double>>>] = []
-        do throws(Polygon<Index<Point<3, Double>>>.Error) {
-            for face in faces { polygons.append(try Polygon(vertices: face.map { Index(Ordinal(UInt($0))) })) }
-        } catch {
-            throw .polygon(error)
-        }
-        do throws(Mesh<Point<3, Double>>.Error) {
-            let mesh = try Mesh(vertices: points, faces: polygons)
-            shell = Acoustics.Shell(
-                mesh: mesh,
-                thickness: bowl.ribs,
-                material: Acoustics.Plate.Material(bowl.wood, cut: .quarter),
-                grain: Vector(x: 1, y: 0, z: 0),
-                thicknesses: thicknesses,
-                materials: materials,
-                bars: Self.bars(assembly.bars, on: bowl) + [Self.bar(bridge, on: bowl)],
-                held: Dictionary(uniqueKeysWithValues: held.map { ($0, Acoustics.Shell.Hold.clamped) })
-            )
-        } catch {
-            throw .mesh(error)
-        }
         do throws(Acoustics.Shell.Error) {
-            walls = try Acoustics.Shell.Modes(shell, count: Cardinal(UInt(Int(bitPattern: count))))
+            walls = try Acoustics.Shell.Modes(shell, count: count)
         } catch {
             throw .shell(error)
         }
@@ -382,10 +411,10 @@ extension Instrument.Resonance {
                     .circle(
                         radius: rose.radius,
                         thickness: board.thickness,
-                        at: Point(x: centre.x, y: 0, z: 0)
+                        at: Point(x: bowl.along(rose.at), y: 0, z: 0)
                     )
                 ],
-                count: Cardinal(UInt(Int(bitPattern: count)))
+                count: count
             )
         } catch {
             throw .cavity(error)
@@ -396,8 +425,8 @@ extension Instrument.Resonance {
         let reach = (0..<count).map { index in
             let y = bridge.place(of: index, among: count)
             return (
-                Self.reach(of: modes, at: (x, y), on: top, points: points, along: Vector(x: 0, y: 0, z: 1)),
-                Self.reach(of: modes, at: (x, y), on: top, points: points, along: Vector(x: 0, y: 1, z: 0))
+                Self.reach(of: modes, at: (x, y), on: top, along: Vector(x: 0, y: 0, z: 1)),
+                Self.reach(of: modes, at: (x, y), on: top, along: Vector(x: 0, y: 1, z: 0))
             )
         }
         return (coupling, reach)

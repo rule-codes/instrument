@@ -1,7 +1,8 @@
 import Foundation
-import Instrument
 import Signal
 import Testing
+
+@testable import Instrument
 
 extension `Instrument Tests` {
     @Suite struct Contrabass {}
@@ -167,4 +168,97 @@ extension `Instrument Tests`.Contrabass {
     #else
         static let optimized = true
     #endif
+}
+
+extension `Instrument Tests`.Contrabass {
+    @Test func `A string past the last is the last`() throws {
+        let bass = Instrument.Contrabass()
+        let every = Time.Duration.seconds(Self.interval)
+        for past in [4, .max] as [Cardinal] {
+            #expect(bass.laid(at: 0.3, on: past) == bass.laid(at: 0.3, on: 3))
+            #expect(bass.laid(at: 0.3, on: past) != bass.laid(at: 0.3, on: 0))
+            #expect(bass.place(raising: 2, on: past) == bass.place(raising: 2, on: 3))
+            #expect(try bass.string(past, every: every).density == bass.string(3, every: every).density)
+        }
+    }
+}
+
+extension `Instrument Tests`.Contrabass {
+    @Test func `With physical losses a string keeps its pitch and its high partials die sooner than its low`() throws {
+        let bass = Instrument.Contrabass(ringing: .physical)
+        let every = Time.Duration.seconds(Self.interval)
+        for (course, pitch) in Self.open.enumerated() {
+            let string = try bass.string(Cardinal(UInt(course)), every: every)
+            #expect(abs(1_200 * log2(string.frequency.underlying / pitch)) < 1)
+            let fundamental = Double.pi / bass.length.underlying
+            let low = string.decay(at: Wavenumber.amount(fundamental))
+            let high = string.decay(at: Wavenumber.amount(20 * fundamental))
+            #expect(low.underlying > 0 && high > low)
+        }
+    }
+}
+
+extension `Instrument Tests`.Contrabass {
+    @Test(arguments: [
+        Instrument.Ring(low: 1, high: 5, top: 2_500),
+        Instrument.Ring(low: 24, high: -1, top: 2_500),
+        Instrument.Ring(low: Time.Duration.seconds(.nan), high: 1, top: 2_500),
+        Instrument.Ring(low: 24, high: 0.8, top: 20),
+    ])
+    func `A ring that no loss gives is refused`(ring: Instrument.Ring) throws {
+        let every = Time.Duration.seconds(Self.interval)
+        var bass = Instrument.Contrabass()
+        bass.ringing = .fitted(ring)
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        for refusal in [
+            #expect(throws: Instrument.Error.self) { try bass.string(0, every: every) },
+            #expect(throws: Instrument.Error.self) { try bass.sounding(heard: 1, every: every, using: &generator) },
+            #expect(throws: Instrument.Error.self) { try Instrument.Lute(ringing: .fitted(ring)).string(0, every: every) },
+        ] {
+            guard case .ringing = refusal else {
+                Issue.record("\(String(describing: refusal))")
+                continue
+            }
+        }
+    }
+
+    @Test func `A ring that dies as fast high as low is taken`() throws {
+        let level = Instrument.Contrabass(ringing: .fitted(Instrument.Ring(low: 4, high: 4, top: 2_500)))
+        #expect(try level.string(0, every: Time.Duration.seconds(Self.interval)).tension == 310)
+    }
+}
+
+extension `Instrument Tests`.Contrabass {
+    @Test func `The body is as loud at each pitch as it was measured, and between two as the line that joins them`() {
+        func gain(_ frequency: Double) -> Double { 20 * log10(Instrument.Contrabass.coloured(frequency)) }
+        #expect(abs(gain(30) - 10) < 1e-9 && abs(gain(65) - 10) < 1e-9)
+        for (frequency, measured) in Instrument.Contrabass.colour { #expect(abs(gain(frequency) - measured) < 1e-9) }
+        #expect(abs(gain((103.0 * 130).squareRoot()) - 11) < 1e-9)
+        #expect(abs(gain(9_000) - 16) < 1e-9)
+    }
+
+    @Test func `The top sends out all of its sound from 650 Hz to 1300 and falls off above`() {
+        #expect(abs(Instrument.Contrabass.share(at: 400) - 0.16 / 0.3) < 1e-12)
+        #expect(abs(Instrument.Contrabass.share(at: 650) - 1) < 1e-12 && abs(Instrument.Contrabass.share(at: 1_299) - 1) < 1e-12)
+        #expect(abs(Instrument.Contrabass.share(at: 2_600) - pow(2, -2.5)) < 1e-12)
+    }
+
+    @Test func `Between its lowest modes and 400 Hz the body has one falling mode every 24 Hz`() {
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let modes = Instrument.Contrabass().body(heard: 2, using: &generator)
+        let row = modes.dropFirst(3).prefix { $0.heard[0].moving == 0 }
+        #expect(row.count == 10)
+        for (step, mode) in row.enumerated() {
+            #expect(abs(mode.frequency.underlying / (178 + 24 * Double(step)) - 1) < 0.15)
+            #expect(mode.heard[0].turning != 0)
+        }
+        #expect(modes.dropFirst(13).first?.frequency == 418)
+    }
+
+    @Test func `A bass sounds its four strings through its body`() throws {
+        var generator = `Instrument Tests`.Seeded(state: 7)
+        let every = Time.Duration.seconds(Self.interval)
+        let whole = try Instrument.Contrabass().sounding(heard: 2, every: every, using: &generator)
+        #expect(whole.strings.count == 4 && whole.body.ears == 2)
+    }
 }

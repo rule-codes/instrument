@@ -12,6 +12,6 @@ extension Instrument {
 }
 
 extension Instrument.Bars: Instrument.Part {
-    public var body: Never { fatalError("bars lay themselves") }
+    public var body: Instrument.Empty { Instrument.Empty() }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.bars.append(self) }
 }

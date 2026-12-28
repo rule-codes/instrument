@@ -32,11 +32,10 @@ extension Instrument.Bowl {
     }
 
     var extent: (tail: Double, neck: Double, half: Double) {
-        guard let first = outline.first else { return (0, 0, 0) }
-        return outline.reduce(into: (tail: first.x, neck: first.x, half: Swift.abs(first.y))) { extent, point in
+        outline.reduce(into: (tail: .infinity, neck: -.infinity, half: 0)) { extent, point in
             extent.tail = Swift.min(extent.tail, point.x)
             extent.neck = Swift.max(extent.neck, point.x)
-            extent.half = Swift.max(extent.half, Swift.abs(point.y))
+            extent.half = Swift.max(extent.half, point.y.magnitude)
         }
     }
 
@@ -53,10 +52,10 @@ extension Instrument.Bowl {
     }
 
     var curve: [Bezier<Point<2, Double>>] {
-        let count = outline.count
-        func at(_ index: Int) -> Point<2, Double> { outline[(index + count) % count] }
-        return (0..<count).map { index in
-            let (before, start, end, after) = (at(index - 1), at(index), at(index + 1), at(index + 2))
+        let starts = zip(outline.suffix(1) + outline.dropLast(), outline)
+        let ends = zip(outline.dropFirst() + outline.prefix(1), outline.dropFirst(2) + outline.prefix(2))
+        return zip(starts, ends).map { from, to in
+            let ((before, start), (end, after)) = (from, to)
             return Bezier(
                 start: start,
                 control1: Point(x: start.x + (end.x - before.x) / 6, y: start.y + (end.y - before.y) / 6),
@@ -68,6 +67,6 @@ extension Instrument.Bowl {
 }
 
 extension Instrument.Bowl: Instrument.Part {
-    public var body: Never { fatalError("a bowl lays itself") }
+    public var body: Instrument.Empty { Instrument.Empty() }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.bowl = self }
 }

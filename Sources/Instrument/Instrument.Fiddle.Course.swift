@@ -5,5 +5,7 @@ extension Instrument.Fiddle {
         let diameter: Double
         let stiffness: Double
         let steel: Bool
+        let pressure: Double
+        let shortening: Double
     }
 }

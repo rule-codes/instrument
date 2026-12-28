@@ -76,7 +76,7 @@ extension Instrument.Trumpet.Sounding {
         heard = Pressure.pascals(front - low / 2)
     }
 
-    private mutating func hear(rising before: Double, to after: Double, wanted: Double) {
+    mutating func hear(rising before: Double, to after: Double, wanted: Double) {
         guard time > 0.006, before < 0, after >= 0 else { return }
         let crossed = time - interval * after / (after - before)
         defer { risen = crossed }

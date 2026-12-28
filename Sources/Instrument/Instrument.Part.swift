@@ -15,7 +15,3 @@ extension Instrument.Part {
         return assembly
     }
 }
-
-extension Never: Instrument.Part {
-    public var body: Never { fatalError("a part with no body has none to read") }
-}

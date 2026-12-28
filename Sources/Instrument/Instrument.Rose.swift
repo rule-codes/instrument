@@ -11,6 +11,6 @@ extension Instrument {
 }
 
 extension Instrument.Rose: Instrument.Part {
-    public var body: Never { fatalError("a rose lays itself") }
+    public var body: Instrument.Empty { Instrument.Empty() }
     public func assemble(into assembly: inout Instrument.Assembly) { assembly.rose = self }
 }

@@ -237,9 +237,17 @@
         }
 
         @Test
-        func `Instrument.Course.init(_:strings:) makes no allocation`() {
-            Self.record("Instrument.Course.init(_:strings:)", expected: 0) {
+        func `Instrument.Course.init(_:) makes no allocation`() {
+            Self.record("Instrument.Course.init(_:)", expected: 0) {
                 Benchmark.consume(Instrument.Course(Pitch(.g, octave: 2)))
+            }
+        }
+
+        @Test
+        func `Instrument.Course.init(_:strings:) makes no allocation`() {
+            let strings = Instrument.Course(Pitch(.g, octave: 2)).strings
+            Self.record("Instrument.Course.init(_:strings:)", expected: 0) {
+                Benchmark.consume(Instrument.Course(Pitch(.g, octave: 2), strings: strings))
             }
         }
 

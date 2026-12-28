@@ -11,3 +11,23 @@ extension Instrument {
         }
     }
 }
+
+extension Instrument.Ring {
+    func decay(
+        of pitch: Frequency.Value<Double>,
+        tension: Force.Value<Double>,
+        density: Density.Linear.Value<Double>,
+        stiffness: Rigidity.Flexural.Value<Double>
+    ) throws(Instrument.Error) -> Acoustics.String.Decay {
+        guard
+            let decay = Acoustics.String.Decay(
+                low: (pitch, low),
+                high: (top, high),
+                tension: tension,
+                density: density,
+                stiffness: stiffness
+            )
+        else { throw .ringing(self) }
+        return decay
+    }
+}
