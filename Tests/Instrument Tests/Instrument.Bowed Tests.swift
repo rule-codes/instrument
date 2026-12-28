@@ -1,4 +1,5 @@
 import Foundation
+import Random
 import Signal
 import Testing
 
@@ -29,7 +30,7 @@ extension `Instrument Tests`.Bowed {
         force: Double,
         lasting: Double = 0.6
     ) -> Bowing {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         var sounding = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), tuned: .standard, in: .room, using: &generator)
         let length = instrument.length.underlying
         var bowing = Bowing()
@@ -105,7 +106,7 @@ extension `Instrument Tests`.Bowed {
     }
 
     @Test func `The bodies have their signature resonances, a dense row above, and are heard in every direction asked`() {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let violin = Instrument.Violin().body(heard: 3, using: &generator)
         #expect(violin.prefix(4).map(\.frequency) == [275, 405, 460, 530])
         #expect(violin.count > 150)
@@ -193,7 +194,7 @@ extension `Instrument Tests`.Bowed {
         from: Double,
         to: Double
     ) -> Double? {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let whole = instrument.sounding(heard: 1, every: Time.Duration.seconds(interval), tuned: .standard, in: .room, using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         let length = instrument.length.underlying
@@ -344,7 +345,7 @@ extension `Instrument Tests`.Bowed {
         let tip = instrument.fingertip(at: low, centre: .zero)
         #expect(instrument.flat(at: low, centre: .zero).width > tip.width)
         #expect(instrument.laid(at: low, on: 0).underlying < tip.radius.underlying)
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let sounding = instrument.sounding(heard: 2, every: every, tuned: .standard, in: .room, using: &generator)
         #expect(Cardinal(UInt(sounding.strings.count)) == strings)
         #expect(sounding.body.ears == 2)
@@ -402,7 +403,7 @@ extension `Instrument Tests`.Bowed {
     }
 
     @Test func `The same seed pulls each mode of a body up or down the same way`() {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let modes = Instrument.Violin().body(heard: 1, using: &generator).prefix(6)
         let down = modes.map { $0.driven.map { $0 < 0 } }
         #expect(down == [[false, true], [false, false], [true, false], [true, false], [true, false], [true, false]])

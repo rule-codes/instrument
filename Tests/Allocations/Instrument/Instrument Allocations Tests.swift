@@ -4,19 +4,8 @@
     import Instrument_Kettledrum
     import Pair
     import Pitch
+    import Random
     import Testing
-
-    private struct Seeded: RandomNumberGenerator {
-        var state: UInt64 = 7
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9e37_79b9_7f4a_7c15
-            var word = state
-            word = (word ^ (word >> 30)) &* 0xbf58_476d_1ce4_e5b9
-            word = (word ^ (word >> 27)) &* 0x94d0_49bb_1331_11eb
-            return word ^ (word >> 31)
-        }
-    }
 
     extension Allocations {
         @Test
@@ -70,7 +59,7 @@
         func `Instrument.Violin.body(heard:in:using:) allocates`() {
             // CEILING: The result: each mode holds its own driven and heard arrays, and the list grows to a drawn length.
             Self.record("Instrument.Violin.body(heard:in:using:)", expected: 485) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(Instrument.Violin().body(heard: 1, using: &generator))
             }
         }
@@ -79,7 +68,7 @@
         func `Instrument.Violin.sounding(heard:every:tuned:in:using:) allocates`() {
             // CEILING: The result: the strings, the list of them and the body's resonator with its modes.
             Self.record("Instrument.Violin.sounding(heard:every:tuned:in:using:)", expected: 3_698) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(Instrument.Violin().sounding(heard: 1, every: 0x1p-16, using: &generator))
             }
         }
@@ -96,7 +85,7 @@
         func `Instrument.Cello.body(heard:in:using:) allocates`() {
             // CEILING: The result: each mode holds its own driven and heard arrays, and the list grows to a drawn length.
             Self.record("Instrument.Cello.body(heard:in:using:)", expected: 594) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(Instrument.Cello().body(heard: 1, using: &generator))
             }
         }
@@ -105,7 +94,7 @@
         func `Instrument.Cello.sounding(heard:every:tuned:in:using:) allocates`() {
             // CEILING: The result: the strings, the list of them and the body's resonator with its modes.
             Self.record("Instrument.Cello.sounding(heard:every:tuned:in:using:)", expected: 6_539) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(Instrument.Cello().sounding(heard: 1, every: 0x1p-16, using: &generator))
             }
         }
@@ -126,7 +115,7 @@
         func `Instrument.Contrabass.body(heard:in:using:) allocates`() {
             // CEILING: The result: each mode holds its own driven and heard arrays, and the list grows to a drawn length.
             Self.record("Instrument.Contrabass.body(heard:in:using:)", expected: 754) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(Instrument.Contrabass().body(heard: 1, using: &generator))
             }
         }
@@ -135,7 +124,7 @@
         func `Instrument.Contrabass.sounding(heard:every:in:using:) allocates`() {
             // CEILING: The result: the strings, the list of them and the body's resonator with its modes.
             Self.record("Instrument.Contrabass.sounding(heard:every:in:using:)", expected: 788) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 do throws(Instrument.Error) {
                     Benchmark.consume(try Instrument.Contrabass().sounding(heard: 1, every: 0x1p-16, using: &generator))
                 } catch {
@@ -228,7 +217,7 @@
         func `Instrument.Kettledrum.resonator(heard:below:every:in:using:) allocates`() {
             // CEILING: The result: a resonator of the head's modes, each with its own heard array.
             Self.record("Instrument.Kettledrum.resonator(heard:below:every:in:using:)", expected: 189) {
-                var generator = Seeded()
+                var generator = Random.Splitmix64(seed: 7)
                 Benchmark.consume(
                     Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
                         .resonator(heard: Instrument.Lute.listener, below: 1_000, every: 0x1p-16, using: &generator)

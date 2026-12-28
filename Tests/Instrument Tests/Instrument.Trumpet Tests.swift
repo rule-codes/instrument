@@ -1,6 +1,7 @@
 import Foundation
 import Instrument
 import Numeric
+import Random
 import Testing
 
 @testable import Instrument_Trumpet
@@ -18,7 +19,7 @@ extension `Instrument Tests`.Trumpet {
         let tube = try trumpet.tube(sounding: frequency, every: Time.Duration.seconds(1 / rate))
         var sounding = trumpet.sounding(on: tube, at: frequency, strength: strength)
         let breath = trumpet.breath(for: frequency, strength: strength)
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         return (0..<Int(lasting * rate)).map { step in
             let time = Double(step) / rate
             let blown = min(time / Instrument.Trumpet.tongue.underlying, 1) * min(max((held + 0.03 - time) / 0.03, 0), 1)

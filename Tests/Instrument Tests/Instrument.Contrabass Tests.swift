@@ -1,4 +1,5 @@
 import Foundation
+import Random
 import Signal
 import Testing
 
@@ -21,7 +22,7 @@ extension `Instrument Tests`.Contrabass {
     }
 
     @Test func `The body has the measured low resonances, a dense row above, and is heard in every direction asked`() {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let modes = Instrument.Contrabass().body(heard: 6, using: &generator)
         #expect(modes.prefix(3).map(\.frequency) == [65, 110, 154])
         #expect(modes.count > 300)
@@ -44,15 +45,15 @@ extension `Instrument Tests`.Contrabass {
     }
 
     @Test func `The same seed gives the same body`() {
-        var first = `Instrument Tests`.Seeded(state: 11)
-        var second = `Instrument Tests`.Seeded(state: 11)
+        var first = Random.Splitmix64(seed: 11)
+        var second = Random.Splitmix64(seed: 11)
         let bass = Instrument.Contrabass()
         #expect(bass.body(heard: 2, using: &first) == bass.body(heard: 2, using: &second))
     }
 
     @Test func `A fingertip held at the laid height leaves the string just lying on the board`() throws {
         let bass = Instrument.Contrabass()
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let whole = try bass.sounding(heard: 1, every: Time.Duration.seconds(Self.interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[1]], body: whole.body)
         let place = bass.place(raising: 3, on: 1)
@@ -81,7 +82,7 @@ extension `Instrument Tests`.Contrabass {
     @Test(.enabled(if: optimized), arguments: 0..<4)
     func `A plucked open string sends out less sound than the energy it loses`(string: Int) throws {
         let bass = Instrument.Contrabass()
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let whole = try bass.sounding(heard: 2, every: Time.Duration.seconds(Self.interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         var plucking = bass.fingertip(at: bass.length - 0.20, centre: .init(up: 0.004, across: -0.0085))
@@ -123,7 +124,7 @@ extension `Instrument Tests`.Contrabass {
 
     static func sounding(string: Int, semitones: Int, near wanted: Double) throws -> Double? {
         let bass = Instrument.Contrabass()
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let whole = try bass.sounding(heard: 1, every: Time.Duration.seconds(interval), using: &generator)
         var one = Acoustics.String.Bridge(strings: [whole.strings[string]], body: whole.body)
         let place = bass.place(raising: Double(semitones), on: Cardinal(UInt(string)))
@@ -209,7 +210,7 @@ extension `Instrument Tests`.Contrabass {
         let every = Time.Duration.seconds(Self.interval)
         var bass = Instrument.Contrabass()
         bass.ringing = .fitted(ring)
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         for refusal in [
             #expect(throws: Instrument.Error.self) { try bass.string(0, every: every) },
             #expect(throws: Instrument.Error.self) { try bass.sounding(heard: 1, every: every, using: &generator) },
@@ -244,7 +245,7 @@ extension `Instrument Tests`.Contrabass {
     }
 
     @Test func `Between its lowest modes and 400 Hz the body has one falling mode every 24 Hz`() {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let modes = Instrument.Contrabass().body(heard: 2, using: &generator)
         let row = modes.dropFirst(3).prefix { $0.heard[0].moving == 0 }
         #expect(row.count == 10)
@@ -256,7 +257,7 @@ extension `Instrument Tests`.Contrabass {
     }
 
     @Test func `A bass sounds its four strings through its body`() throws {
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let every = Time.Duration.seconds(Self.interval)
         let whole = try Instrument.Contrabass().sounding(heard: 2, every: every, using: &generator)
         #expect(whole.strings.count == 4 && whole.body.ears == 2)

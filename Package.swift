@@ -24,6 +24,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
     ],
     targets: [
         .target(
@@ -78,6 +79,7 @@ let package = Package(
                 .product(name: "Rational", package: "rational"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Thread", package: "thread"),
+                .product(name: "Random", package: "random"),
             ]
         ),
     ],

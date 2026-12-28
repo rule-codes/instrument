@@ -2,6 +2,7 @@ import Foundation
 import Instrument
 import Instrument_Kettledrum
 import Numeric
+import Random
 import Rational
 import Signal
 import Testing
@@ -33,18 +34,6 @@ extension `Instrument Tests` {
 
 extension `Instrument Tests` {
     @Suite struct Kettledrum {}
-
-    struct Seeded: RandomNumberGenerator {
-        var state: UInt64
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9e37_79b9_7f4a_7c15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
-            z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb
-            return z ^ (z >> 31)
-        }
-    }
 
     #if DEBUG
         static let optimized = false
@@ -104,9 +93,9 @@ extension `Instrument Tests`.Kettledrum {
 
     @Test func `The same draws give the same drum, and every mode with diameters comes as a close pair`() {
         let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
-        var first = `Instrument Tests`.Seeded(state: 7)
-        var again = `Instrument Tests`.Seeded(state: 7)
-        var other = `Instrument Tests`.Seeded(state: 8)
+        var first = Random.Splitmix64(seed: 7)
+        var again = Random.Splitmix64(seed: 7)
+        var other = Random.Splitmix64(seed: 8)
         let modes = drum.modes(heard: `Instrument Tests`.ears, below: 1_200, using: &first)
         #expect(modes == drum.modes(heard: `Instrument Tests`.ears, below: 1_200, using: &again))
         #expect(modes != drum.modes(heard: `Instrument Tests`.ears, below: 1_200, using: &other))
@@ -120,7 +109,7 @@ extension `Instrument Tests`.Kettledrum {
     @Test func `A stroke never gains energy, and a harder one leaves the head sooner`() {
         let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
         func stroke(_ speed: Double) -> (touched: Int, grew: Int, loudest: Double) {
-            var generator = `Instrument Tests`.Seeded(state: 3)
+            var generator = Random.Splitmix64(seed: 3)
             var resonator = drum.resonator(
                 heard: `Instrument Tests`.ears,
                 below: 2_500,
@@ -162,7 +151,7 @@ extension `Instrument Tests`.Kettledrum {
 extension `Instrument Tests`.Kettledrum {
     @Test func `No mode of the drum lies below a hertz`() {
         let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         #expect(drum.modes(heard: `Instrument Tests`.ears, below: 1, using: &generator).isEmpty)
     }
 }
@@ -182,7 +171,7 @@ extension `Instrument Tests` {
 extension `Instrument Tests`.Kettledrum {
     @Test func `Each pair is one shape at two turns: the higher first, and every ear at one tilt gets their whole between them`() {
         let drum = Instrument.Kettledrum(sounding: 138.6, radius: 0.32)
-        var generator = `Instrument Tests`.Seeded(state: 7)
+        var generator = Random.Splitmix64(seed: 7)
         let modes = drum.modes(heard: `Instrument Tests`.ears, below: 1_200, using: &generator)
         var pairs = 0
         for (first, second) in zip(modes, modes.dropFirst()) where first.decay == second.decay {
