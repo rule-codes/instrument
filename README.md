@@ -4,12 +4,14 @@ Use this package when you want a musical instrument as a thing that vibrates, bu
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/instrument", branch: "main")`
 - `.product(name: "Instrument", package: "instrument")`
+- `.product(name: "Instrument Kettledrum", package: "instrument")`
+- `.product(name: "Instrument Trumpet", package: "instrument")`
 
 Module `Async` here has the same name as the one of vapor/core; to use both, write:
 
@@ -18,10 +20,6 @@ Module `Async` here has the same name as the one of vapor/core; to use both, wri
 Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
 
 `.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
-
-Module `Lazy` here has the same name as the one of guillermomuntaner/Burritos; to use both, write:
-
-`.product(name: "Burritos", package: "Burritos", moduleAliases: ["Lazy": "BurritosLazy"])`
 
 Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
 
@@ -42,6 +40,8 @@ Module `XML` here has the same name as the one of apple/swift-mmio, and no alias
 ## Products
 
 - `Instrument` (library)
+- `Instrument Kettledrum` (library)
+- `Instrument Trumpet` (library)
 
 ## Platforms
 
@@ -67,8 +67,8 @@ Module `XML` here has the same name as the one of apple/swift-mmio, and no alias
 - `Instrument.Course` (struct)
 - `Instrument.Course.String` (struct)
 - `Instrument.Courses` (struct)
+- `Instrument.Empty` (struct)
 - `Instrument.Error` (enum)
-- `Instrument.Kettledrum` (struct)
 - `Instrument.Loss` (struct)
 - `Instrument.Lute` (struct)
 - `Instrument.Part` (protocol)
@@ -79,9 +79,16 @@ Module `XML` here has the same name as the one of apple/swift-mmio, and no alias
 - `Instrument.Ringing` (enum)
 - `Instrument.Rose` (struct)
 - `Instrument.Soundboard` (struct)
+- `Instrument.Violin` (struct)
+- `Instrument.Wood` (typealias)
+
+### Instrument_Kettledrum
+
+- `Instrument.Kettledrum` (struct)
+
+### Instrument_Trumpet
+
 - `Instrument.Trumpet` (struct)
 - `Instrument.Trumpet.Embouchure` (struct)
 - `Instrument.Trumpet.Fingering` (struct)
 - `Instrument.Trumpet.Sounding` (struct)
-- `Instrument.Violin` (struct)
-- `Instrument.Wood` (typealias)
