@@ -96,7 +96,7 @@ extension Instrument.Lute {
             for string in entry.strings {
                 last = (entry.pitch, string)
                 if before >= index { break search }
-                before += .one
+                before = before.add.saturating(.one)
             }
         }
         return last.map { ($0.pitch.transposed(by: $0.string.above), $0.string.cents) }
