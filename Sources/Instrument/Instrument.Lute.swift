@@ -1,54 +1,28 @@
 public import File_Cache
 internal import Numeric
+import Product_Macro
 
 extension Instrument {
+    @Memberwise
     public struct Lute: Hashable, Sendable {
-        public var length: Space::Space.Length<Space.Physical, Double>
-        public var ringing: Ringing
-        public var tip: Loss
-        public var bowl: Bowl
-        public var soundboard: Soundboard
-        public var bars: Bars
-        public var rose: Rose
-        public var bridge: Bridge
-        public var strings: Courses
-        public var cells: Cardinal
-        public var count: Cardinal
-        public var loss: Double
-
-        public init(
-            length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60),
-            ringing: Ringing = .fitted(
-                .init(
-                    low: Time.Duration.seconds(5),
-                    high: Time.Duration.seconds(0.6),
-                    top: Frequency.hertz(2_500)
-                )
-            ),
-            tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094)),
-            bowl: Bowl = .gamut,
-            soundboard: Soundboard = .init(),
-            bars: Bars = .init(),
-            rose: Rose = .init(),
-            bridge: Bridge = .init(),
-            strings: Courses = Lute.inG,
-            cells: Cardinal = 12,
-            count: Cardinal = 300,
-            loss: Double = 0.03
-        ) {
-            self.length = length
-            self.ringing = ringing
-            self.tip = tip
-            self.bowl = bowl
-            self.soundboard = soundboard
-            self.bars = bars
-            self.rose = rose
-            self.bridge = bridge
-            self.strings = strings
-            self.cells = cells
-            self.count = count
-            self.loss = loss
-        }
+        public var length: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(0.60)
+        public var ringing: Ringing = .fitted(
+            .init(
+                low: Time.Duration.seconds(5),
+                high: Time.Duration.seconds(0.6),
+                top: Frequency.hertz(2_500)
+            )
+        )
+        public var tip: Loss = .init(damping: Slowness.amount(13.5), friction: Loss.skin, creep: Velocity.amount(0.000094))
+        public var bowl: Bowl = .gamut
+        public var soundboard: Soundboard = .init()
+        public var bars: Bars = .init()
+        public var rose: Rose = .init()
+        public var bridge: Bridge = .init()
+        public var strings: Courses = Lute.inG
+        public var cells: Cardinal = 12
+        public var count: Cardinal = 300
+        public var loss: Double = 0.03
     }
 }
 
