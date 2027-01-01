@@ -8,10 +8,10 @@
   },
   {
     "place": "Sources/Instrument/Instrument.Resonance.swift key unseen",
-    "digest": "d28847c2e0debe64-b4b9728fd031851d",
+    "digest": "4f17d72e662320c2-5352057ad163e50e",
     "claim": "safe",
     "reason": "dump writes any value and states no value it refuses. The value handed over is a tuple of values that key(_:cells:count:loss:air:) takes: an Instrument.Assembly, which is a struct of stored values without a reference or a cycle, two counts, a Double and the air.",
-    "writer": 11724
+    "writer": 12815
   },
   {
     "place": "Sources/Instrument/Instrument.Resonance.Reader.swift number index",
