@@ -1,6 +1,7 @@
 import Byte
 import File_Cache
 import Foundation
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Instrument
@@ -177,7 +178,7 @@ extension `Instrument Tests`.Lute {
 }
 
 extension `Instrument Tests`.Lute {
-    @Test(.timeLimit(.minutes(5)))
+    @Test(.hang)
     func `A body is computed once for the same inputs and again when an input changes`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -258,7 +259,7 @@ extension `Instrument Tests`.Lute {
     }
 
     @Test(
-        .timeLimit(.minutes(5)),
+        .hang,
         arguments: [
             [2, Double.nan.bitPattern, Double.nan.bitPattern],
             [2, (-1.0).bitPattern, 0.0.bitPattern],
@@ -289,7 +290,7 @@ extension `Instrument Tests`.Lute {
         }
     }
 
-    @Test(.timeLimit(.minutes(5)))
+    @Test(.hang)
     func `A kept body cut short, or with a word too many, is computed again`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -311,7 +312,7 @@ extension `Instrument Tests`.Lute {
         #expect(!kept.computed && kept.modes == first.modes)
     }
 
-    @Test(.timeLimit(.minutes(5)))
+    @Test(.hang)
     func `Kept sound that does not hold a number for every mode and direction is computed again`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -407,7 +408,7 @@ extension `Instrument Tests`.Lute {
         }
     }
 
-    @Test(.timeLimit(.minutes(5)))
+    @Test(.hang)
     func `A body that cannot be kept is still made and heard`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -480,7 +481,7 @@ extension `Instrument Tests`.Lute {
         #expect(try bare.resonance(in: nil).modes != Self.small.resonance(in: nil).modes)
     }
 
-    @Test(.timeLimit(.minutes(5)))
+    @Test(.hang)
     func `The sound sent to each set of directions is kept apart`() throws {
         let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: path) }

@@ -80,6 +80,7 @@ let package = Package(
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Random", package: "random"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

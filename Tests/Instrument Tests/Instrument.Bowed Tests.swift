@@ -19,7 +19,6 @@ extension `Instrument Tests`.Bowed {
     struct Bowing {
         var rubbing: [Double] = []
         var heard: [Double] = []
-        var seconds = 0.0
     }
 
     static func bow(
@@ -37,8 +36,6 @@ extension `Instrument Tests`.Bowed {
         let steps = Int(lasting / interval)
         bowing.rubbing.reserveCapacity(steps)
         bowing.heard.reserveCapacity(steps)
-        let clock = ContinuousClock()
-        let start = clock.now
         for step in (0..<steps) {
             let time = Double(step) * interval
             let rising = min(time / 0.05, 1)
@@ -52,8 +49,6 @@ extension `Instrument Tests`.Bowed {
             bowing.rubbing.append(sounding.strings[course].rubbing.underlying)
             bowing.heard.append(sounding.heard[0])
         }
-        let took = clock.now - start
-        bowing.seconds = Double(took.components.seconds) + Double(took.components.attoseconds) * 1e-18
         return bowing
     }
 
@@ -170,10 +165,7 @@ extension `Instrument Tests`.Bowed {
                 let found = Self.helmholtz(bowing, frequency: frequency)
                 let speaks = Self.speaks(bowing, frequency: frequency).map { "\(Self.fixed($0, 3)) s" } ?? "never"
                 let name = "\(which) \(course) at \(bowed)"
-                print(
-                    "SETTLE \(name): regular \(found.regular), slips \(found.share), speaks \(speaks),"
-                        + " \(bowing.seconds / lasting) s of computing per s"
-                )
+                print("SETTLE \(name): regular \(found.regular), slips \(found.share), speaks \(speaks)")
                 #expect(found.regular >= 0.9, "\(name): regular \(found.regular)")
                 #expect(abs(found.share - bowed.beta) < 0.1, "\(name): slips \(found.share) of a period")
                 #expect(bowing.heard.allSatisfy { $0.isFinite })
