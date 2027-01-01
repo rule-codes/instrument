@@ -46,7 +46,8 @@ let package = Package(
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Pitch", package: "pitch"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
-            ]
+            ],
+            plugins: [.plugin(name: "File Cache Edition", package: "file-cache")]
         ),
         .target(
             name: "Instrument Kettledrum",

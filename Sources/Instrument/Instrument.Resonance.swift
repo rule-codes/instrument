@@ -1,6 +1,5 @@
 internal import Byte
 public import File_Cache
-internal import NIST_FIPS_180
 internal import Numeric
 
 extension Instrument {
@@ -15,6 +14,7 @@ extension Instrument {
         let loss: Double
         let air: Acoustics.Air
         let cache: File.Cache?
+        let edition: File.Cache.Edition?
         let key: [Byte]
         let coupling: Acoustics.Cavity.Coupling?
 
@@ -26,14 +26,29 @@ extension Instrument {
             air: Acoustics.Air = .room,
             cache: File.Cache? = Self.cache
         ) throws(Instrument.Error) {
+            try self.init(assembly, cells: cells, count: count, loss: loss, air: air, cache: cache, edition: .target)
+        }
+
+        init(
+            _ assembly: Instrument.Assembly,
+            cells: Cardinal,
+            count: Cardinal,
+            loss: Double,
+            air: Acoustics.Air,
+            cache: File.Cache?,
+            edition: File.Cache.Edition?
+        ) throws(Instrument.Error) {
+            let cache = edition == nil ? nil : cache
             self.assembly = assembly
             self.cells = cells
             self.count = count
             self.loss = loss
             self.air = air
             self.cache = cache
+            self.edition = edition
             self.key = cache == nil ? [] : Self.key(assembly, cells: cells, count: count, loss: loss, air: air)
-            if let cache, let bytes = cache.bytes(for: Self.entry(key, "modes")), let kept = Self.decode(bytes, count: count) {
+            let slot = edition.map { [key] in Self.entry($0, key, "modes") }
+            if let cache, let slot, let bytes = cache.bytes(for: slot), let kept = Self.decode(bytes, count: count) {
                 self.modes = kept.modes
                 self.reach = kept.reach
                 self.computed = false
@@ -47,9 +62,9 @@ extension Instrument {
             }
             self.reach = made.reach
             self.computed = true
-            if let cache {
+            if let cache, let slot {
                 do {
-                    try cache.keep(Self.encode(modes, reach), for: Self.entry(key, "modes"))
+                    try cache.keep(Self.encode(modes, reach), for: slot)
                 } catch {}
             }
         }
@@ -189,8 +204,6 @@ extension Instrument.Resonance {
 }
 
 extension Instrument.Resonance {
-    static let format = 1
-
     public static var cache: File.Cache? {
         File.Cache.directory("rule.codes/instrument").map { File.Cache($0) }
     }
@@ -198,11 +211,11 @@ extension Instrument.Resonance {
     static func key(_ assembly: Instrument.Assembly, cells: Cardinal, count: Cardinal, loss: Double, air: Acoustics.Air) -> [Byte] {
         var description: Swift.String = ""
         dump((assembly, cells, count, loss, air), to: &description)
-        return [Byte](utf8: "instrument.resonance.\(Self.format)\n\(description)")
+        return [Byte](utf8: "instrument.resonance\n\(description)")
     }
 
-    static func entry(_ key: [Byte], _ part: Swift.String) -> File.Cache.Key {
-        File.Cache.Key(digest: NIST.FIPS.`180`.SHA256.digest(key + [Byte](utf8: part)))
+    static func entry(_ edition: File.Cache.Edition, _ key: [Byte], _ part: Swift.String) -> File.Cache.Key {
+        File.Cache.Key(edition, of: key + [Byte](utf8: part))
     }
 
     static func part(toward directions: [Vector<3, Double>]) -> Swift.String {
@@ -280,7 +293,7 @@ extension Instrument.Resonance {
     }
 
     public func radiated(toward directions: [Vector<3, Double>]) throws(Instrument.Error) -> [[(real: Double, imaginary: Double)]] {
-        let slot = cache == nil ? nil : Self.entry(key, Self.part(toward: directions))
+        let slot = cache == nil ? nil : edition.map { Self.entry($0, key, Self.part(toward: directions)) }
         if let cache, let slot, let bytes = cache.bytes(for: slot) {
             var reader = Reader(bytes: bytes)
             if let kept = reader.doubles().flatMap({ sent($0, toward: directions.count) }) { return kept }

@@ -204,6 +204,24 @@ extension `Instrument Tests`.Lute {
         #expect(changed.computed)
         #expect(changed.modes != first.modes)
     }
+
+    @Test(.hang)
+    func `A body that other code computed is computed again, and one that no edition answers for is not kept`() throws {
+        let path = NSTemporaryDirectory() + "instrument-resonance-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let cache = File.Cache(try File.Directory(validating: path))
+        let lute = Instrument.Lute(cells: 4, count: 8)
+        func resonance(_ edition: File.Cache.Edition?) throws -> Instrument.Resonance {
+            try Instrument.Resonance(lute.assembly, cells: lute.cells, count: lute.count, loss: lute.loss, air: .room, cache: cache, edition: edition)
+        }
+        #expect(try resonance(nil).computed)
+        #expect(!FileManager.default.fileExists(atPath: path))
+        let editions = ["a", "b"].map { File.Cache.Edition(hex: Swift.String(repeating: $0, count: 64)) }
+        #expect(editions.allSatisfy { $0 != nil })
+        #expect(try resonance(editions[0]).computed)
+        #expect(try !resonance(editions[0]).computed)
+        #expect(try resonance(editions[1]).computed)
+    }
 }
 
 extension `Instrument Tests`.Lute {
