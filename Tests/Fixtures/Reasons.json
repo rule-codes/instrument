@@ -7,32 +7,11 @@
     "writer": 9623
   },
   {
-    "place": "Sources/Instrument/Instrument.Resonance.swift reach call",
-    "digest": "cccd31453228d4a4-ec6df368dabe10f8",
-    "claim": "safe",
-    "reason": "The only stop below is a sum or product of an integer scalar that does not fit. The vectors here are Vector<3, Double>, as the parameter direction of reach(of:at:on:along:) declares, and Double's arithmetic rounds and never stops.",
-    "writer": 9623
-  },
-  {
     "place": "Sources/Instrument/Instrument.Resonance.swift key unseen",
-    "digest": "28ef534568e18896-e9366db544e816f3",
+    "digest": "d28847c2e0debe64-b4b9728fd031851d",
     "claim": "safe",
     "reason": "dump writes any value and states no value it refuses. The value handed over is a tuple of values that key(_:cells:count:loss:air:) takes: an Instrument.Assembly, which is a struct of stored values without a reference or a cycle, two counts, a Double and the air.",
-    "writer": 9623
-  },
-  {
-    "place": "Sources/Instrument/Instrument.Resonance.swift radiated call",
-    "digest": "b393b3dc3ec96dc3-d51fbc53a5f6ccc3",
-    "claim": "safe",
-    "reason": "The only stop below is a sum or product of an integer scalar that does not fit. The vectors here are Vector<3, Double>, as the parameter directions of radiated(toward:) declares, and Double's arithmetic rounds and never stops.",
-    "writer": 9623
-  },
-  {
-    "place": "Sources/Instrument/Instrument.Resonance.swift compute call",
-    "digest": "d6f301e5397014c2-e6d8abf4fe27e512",
-    "claim": "safe",
-    "reason": "The only stop below is a sum, product or difference of an integer scalar that does not fit. The points and shapes here are of Double: hull(_:rose:cells:) gives a Mesh<Point<3, Double>>.Volume, from which compute makes the cavity and the wall, and Double's arithmetic rounds and never stops.",
-    "writer": 9623
+    "writer": 11724
   },
   {
     "place": "Sources/Instrument/Instrument.Resonance.Reader.swift number index",
