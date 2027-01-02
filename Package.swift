@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "Instrument", targets: ["Instrument"]),
         .library(name: "Instrument Kettledrum", targets: ["Instrument Kettledrum"]),
         .library(name: "Instrument Trumpet", targets: ["Instrument Trumpet"]),
+        .library(name: "Instrument Test Support", targets: ["Instrument Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
@@ -68,9 +69,19 @@ let package = Package(
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
             ]
         ),
+        .target(
+            name: "Instrument Test Support",
+            dependencies: [
+                .target(name: "Instrument"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Pitch", package: "pitch"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Instrument Tests",
             dependencies: [
+                .target(name: "Instrument Test Support"),
                 .target(name: "Instrument"),
                 .target(name: "Instrument Kettledrum"),
                 .target(name: "Instrument Trumpet"),
