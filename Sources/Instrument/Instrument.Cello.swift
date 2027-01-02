@@ -25,7 +25,7 @@ extension Instrument.Cello {
                 stiffness: 2.0e-4,
                 steel: false,
                 pressure: 0.475,
-                shortening: -0.00219
+                shortening: -0.00029
             ),
             .init(
                 pitch: Pitch(.g, octave: 2),
@@ -42,7 +42,7 @@ extension Instrument.Cello {
                 diameter: 0.0010,
                 stiffness: 1.2e-4,
                 steel: false,
-                pressure: 0.5,
+                pressure: 0.475,
                 shortening: 0.00067
             ),
         ],
@@ -92,7 +92,7 @@ extension Instrument.Cello {
 
     public static var strings: Cardinal { Cardinal(UInt(bitPattern: courses.all.count)) }
 
-    public static var open: [Pitch] { courses.all.map(\.pitch) }
+    public static var open: [Pitch] { courses.all.map({ $0.pitch }) }
 
     public func string(
         _ course: Cardinal,

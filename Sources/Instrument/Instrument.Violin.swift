@@ -92,7 +92,7 @@ extension Instrument.Violin {
 
     public static var strings: Cardinal { Cardinal(UInt(bitPattern: courses.all.count)) }
 
-    public static var open: [Pitch] { courses.all.map(\.pitch) }
+    public static var open: [Pitch] { courses.all.map({ $0.pitch }) }
 
     public func string(
         _ course: Cardinal,
