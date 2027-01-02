@@ -61,20 +61,42 @@ extension `Instrument Tests`.Bowed {
         2 * impedance * speed / ((rosin.still - rosin.sliding).underlying * beta)
     }
 
-    static func helmholtz(_ bowing: Bowing, frequency: Double, periods: Int = 30) -> (regular: Double, share: Double) {
-        let period = 1 / frequency / interval
-        let tail = Array(bowing.rubbing.suffix(Int(Double(periods) * period)))
+    static func flights(_ rubbing: some Collection<Double>, over fast: Double) -> (starts: [Int], flown: Int) {
         var starts: [Int] = []
-        var slipping = 0
-        for index in tail.indices.dropFirst() {
-            if tail[index].magnitude > 1e-6 { slipping += 1 }
-            if tail[index].magnitude > 1e-6 && tail[index - 1].magnitude <= 1e-6 { starts.append(index) }
+        var flown = 0
+        var fastest = 0.0
+        var length = 0
+        for (index, sliding) in rubbing.enumerated() {
+            if sliding.magnitude > 1e-6 {
+                fastest = Swift.max(fastest, sliding.magnitude)
+                length += 1
+                continue
+            }
+            if fastest > fast {
+                starts.append(index - length)
+                flown += length
+            }
+            fastest = 0
+            length = 0
         }
-        let gaps = zip(starts, starts.dropFirst()).map { Double($1 - $0) }
+        return (starts, flown)
+    }
+
+    static func helmholtz(
+        _ bowing: Bowing,
+        frequency: Double,
+        speed: Double,
+        beta: Double,
+        periods: Int = 30
+    ) -> (regular: Double, share: Double) {
+        let period = 1 / frequency / interval
+        let tail = bowing.rubbing.suffix(Int(Double(periods) * period))
+        let flights = Self.flights(tail, over: 0.3 * speed / beta)
+        let gaps = zip(flights.starts, flights.starts.dropFirst()).map { Double($1 - $0) }
         let steady = Self.steady(gaps, period: period)
         return (
             Double(gaps.filter { steady?.contains($0) ?? false }.count) / Double(periods),
-            Double(slipping) / Double(tail.count)
+            Double(flights.flown) / Double(tail.count)
         )
     }
 
@@ -115,13 +137,9 @@ extension `Instrument Tests`.Bowed {
         }
     }
 
-    static func speaks(_ bowing: Bowing, frequency: Double, run: Int = 5) -> Double? {
+    static func speaks(_ bowing: Bowing, frequency: Double, speed: Double, beta: Double, run: Int = 5) -> Double? {
         let period = 1 / frequency / interval
-        var starts: [Int] = []
-        for index in bowing.rubbing.indices.dropFirst()
-        where bowing.rubbing[index].magnitude > 1e-6 && bowing.rubbing[index - 1].magnitude <= 1e-6 {
-            starts.append(index)
-        }
+        let starts = Self.flights(bowing.rubbing, over: 0.3 * speed / beta).starts
         guard starts.count > run else { return nil }
         let gaps = zip(starts, starts.dropFirst()).map { Double($1 - $0) }
         let steady = Self.steady(Array(gaps.suffix(30)), period: period)
@@ -162,12 +180,12 @@ extension `Instrument Tests`.Bowed {
                     force: bowed.pressure * most,
                     lasting: lasting
                 )
-                let found = Self.helmholtz(bowing, frequency: frequency)
-                let speaks = Self.speaks(bowing, frequency: frequency).map { "\(Self.fixed($0, 3)) s" } ?? "never"
+                let found = Self.helmholtz(bowing, frequency: frequency, speed: bowed.speed, beta: bowed.beta)
+                let speaks = Self.speaks(bowing, frequency: frequency, speed: bowed.speed, beta: bowed.beta).map { "\(Self.fixed($0, 3)) s" } ?? "never"
                 let name = "\(which) \(course) at \(bowed)"
                 print("SETTLE \(name): regular \(found.regular), slips \(found.share), speaks \(speaks)")
                 #expect(found.regular >= 0.9, "\(name): regular \(found.regular)")
-                #expect(abs(found.share - bowed.beta) < 0.1, "\(name): slips \(found.share) of a period")
+                #expect(abs(found.share - bowed.beta) < 0.1, "\(name): flies for \(found.share) of a period")
                 #expect(bowing.heard.allSatisfy { $0.isFinite })
             }
         }

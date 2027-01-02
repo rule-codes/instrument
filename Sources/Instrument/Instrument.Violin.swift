@@ -62,10 +62,10 @@ extension Instrument.Violin {
     static let hand = (width: 0.010, radius: 0.005)
 
     static let signature: [Instrument.Fiddle.Signature] = [
-        .init(frequency: 275, sharpness: 15, strength: 0.4, area: 0.0724),
-        .init(frequency: 405, sharpness: 30, strength: 0.5, area: -0.0131),
-        .init(frequency: 460, sharpness: 35, strength: 1.2, area: -0.0052),
-        .init(frequency: 530, sharpness: 35, strength: 1.2, area: -0.0135),
+        .init(frequency: 275, sharpness: 15, strength: 0.4, area: 0.1287),
+        .init(frequency: 405, sharpness: 30, strength: 0.5, area: -0.0233),
+        .init(frequency: 460, sharpness: 35, strength: 1.2, area: -0.0092),
+        .init(frequency: 530, sharpness: 35, strength: 1.2, area: -0.0240),
     ]
     static let row = (from: 600.0, spacing: 40.0, to: 10_000.0)
     static let hill = (frequency: 2_500.0, width: 0.6)
